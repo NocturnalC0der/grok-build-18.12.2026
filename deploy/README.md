@@ -1,10 +1,20 @@
-# Toolbox on the VPS (Debian 13, Docker, Pangolin Traefik already on 80/443)
-First time: `cp deploy/.env.example deploy/.env`, replace placeholders on the server, never commit it. Image build needs network (pip + Playwright Chromium). No host port is published.
-Check the provider (read-only): `docker inspect $(docker ps -qf name=traefik) --format '{{json .Args}} {{json .Mounts}}'`.
-`--providers.docker` or a `docker.sock` mount: Docker provider. Labels in `deploy/compose.yml` are the route (Host `toolbox.rolandvan.com`, entrypoint `websecure`, TLS, port 8000).
-`--providers.file` plus a dynamic-config mount: copy `deploy/traefik-dynamic.yml` into that directory and set `certResolver` to the same name as `TRAEFIK_CERTRESOLVER`. If both providers are on, use only one route.
-Do not attach Pangolin auth or any other middleware. Agents must open `/mcp` and `/health` with no login wall. `TRAEFIK_NETWORK` (default `pangolin`) is the network Traefik is already on.
-Build context is the repo root (`-f backend/Dockerfile`). Ignore file is `backend/.dockerignore`. `deploy.sh` copies it to `./.dockerignore` only when that root file is missing.
-`web/dist` is optional and gitignored. The image builds without it. To serve the phone UI, build it into `web/dist` before up.
-Deploy (on the server, in this checkout): `bash deploy/deploy.sh` — `git pull --ff-only`, `compose up -d --build`, prints `/health` from inside the container.
-Teardown after the hackathon: `bash deploy/deploy.sh down` — removes the container and the `toolbox-data` volume.
+# Deploy (gateway VPS)
+
+Everything runs from your Mac with one script; it needs SSH access to `gateway` (WireGuard on).
+
+```bash
+deploy/gateway.sh up            # copy code, build, start, add Traefik routes, check https health
+deploy/gateway.sh status        # container status
+deploy/gateway.sh logs          # follow the toolbox log
+deploy/gateway.sh tab-token     # print the Chrome extension token (your terminal only)
+deploy/gateway.sh demo-password # print the web-app password for demo@toolbox.local
+deploy/gateway.sh down          # stop and remove both containers, the data volume and both Traefik routes
+```
+
+- **Services** (`deploy/compose.yml`): `toolbox` (FastAPI server + web app, https://toolbox.rolandvan.com) and
+  `routa-site` (nginx serving `site/`, https://routa.rolandvan.com). Both live on their own `toolbox` network and
+  publish their port only on `172.18.0.1` (18000, 18001), where the existing Pangolin Traefik reaches them.
+- **Traefik:** `gateway.sh` adds fenced blocks (`# toolbox-begin/-end`, `# routa-begin/-end`) to
+  `/opt/pangolin/config/traefik/dynamic_config.yml`, with a backup next to the file; `down` removes exactly those blocks.
+- **Secrets:** `deploy/.env` is created on the server on the first `up` (tokens, vault master key, demo password).
+  It is never copied back, printed only by the two commands above, and never committed. See `.env.example`.

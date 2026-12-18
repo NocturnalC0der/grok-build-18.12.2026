@@ -6,9 +6,9 @@ Owner: Moritz. Status at 15:50: ÖBB tools return **real trains and prices**, te
 An agent can search ÖBB trains through our toolbox, because a Chrome extension runs the tools inside the user's own ÖBB tab.
 
 ## What we found
-1. **ÖBB has a hidden JSON API** on `shop.oebbtickets.at/api/...`. We mapped it from a recording of one booking (search → choose → checkout, stopped before payment). Full flow: [`notes/obb-flow.md`](../notes/obb-flow.md).
+1. **ÖBB has a hidden JSON API** on `shop.oebbtickets.at/api/...`. We mapped it from a recording of one booking (search → choose → checkout, stopped before payment). Full flow: [`notes/obb-flow.md`](obb-flow.md).
 2. **No login is needed to search.** ÖBB hands out an anonymous token.
-3. **ÖBB blocks calls from servers.** Cloudflare answers `403 – Access temporarily restricted` to plain HTTP from code ([`translator/test_search.py`](../translator/test_search.py)). We respect that block and do not try to get around it.
+3. **ÖBB blocks calls from servers.** Cloudflare answers `403 – Access temporarily restricted` to plain HTTP from code ([`translator/test_search.py`]((removed test script))). We respect that block and do not try to get around it.
 4. **Calls from inside a real ÖBB tab work.** Tested in the DevTools console: token OK, real stations.
 
 ## What we built
@@ -47,13 +47,10 @@ Example result (19 Dec, Wien Hbf → Salzburg Hbf, from 09:00):
 - `GET {toolbox}/tab/next` → `204` (nothing to do) or `{"id": "...", "tool": "search_connections", "args": {...}}`
 - `POST {toolbox}/tab/result` ← `{"id": "...", "ok": true, "result": ...}` or `{"id": "...", "ok": false, "error": "..."}`
 - Both send `Authorization: Bearer <token>`.
-- [`extension/test_toolbox.py`](../extension/test_toolbox.py) is a working example of both endpoints.
+- `extension/test.sh` and `extension/test.ps1` test the live chain (see `extension/SETUP.md`).
 
-## How to test (5 minutes)
-1. Chrome → `chrome://extensions` → **Developer mode** on → **Load unpacked** → pick `extension/`.
-2. Pin the extension, click its icon, set URL `http://localhost:8765` and token `test`, Save.
-3. In the repo folder: `python extension/test_toolbox.py`.
-4. Within 30 seconds the trains print in the terminal. An ÖBB tab opens by itself if none is open.
+## How to test
+See `extension/SETUP.md` (install, connect, `test.sh` / `test.ps1`).
 
 ## Security
 - The agent never sees ÖBB tokens or the user's password. The extension gets the token inside the tab.

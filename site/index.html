@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Toolbox: your agent uses your accounts, you approve the spending</title>
-<meta name="description" content="Agent Toolbox gives any AI agent one sign-in and one endpoint for your accounts. The agent works with handles like card:visa, and anything that costs money waits for your approval.">
+<title>Routa: your agent uses your accounts, you approve the spending</title>
+<meta name="description" content="Routa connects any AI agent to your websites and services with one sign-in and one endpoint for your accounts. The agent works with handles like card:visa, and anything that costs money waits for your approval.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d1015">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -16,9 +16,9 @@
 
 <header class="top">
   <div class="wrap top-row">
-    <a class="wordmark" href="#main" aria-label="Agent Toolbox, back to top">
+    <a class="wordmark" href="#main" aria-label="Routa, back to top">
       <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/></svg>
-      Agent Toolbox
+      Routa
     </a>
     <nav aria-label="Sections">
       <a href="#how">How it works</a>
@@ -35,7 +35,7 @@
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-copy">
       <h1 id="hero-title">Your AI agent can use your accounts without ever seeing your card.</h1>
-      <p class="lede">Agent Toolbox gives any agent one sign-in and one endpoint. The agent works with handles like <code class="h-agent">card:visa</code>, and anything that costs money waits on your phone until you tap Approve.</p>
+      <p class="lede">Routa connects your agents to any website or service, through its API or your own browser session, and it works with any agent: Mazed, Grok or any MCP client. The agent works with handles like <code class="h-agent">card:visa</code>, and anything that costs money waits on your phone until you tap Approve.</p>
       <div class="cta">
         <a class="btn btn-light" href="https://github.com/NocturnalC0der/grok-build-18.12.2026">Read the code on GitHub</a>
         <a class="link-arrow" href="#oebb">Follow the ÖBB test run</a>
@@ -43,7 +43,7 @@
     </div>
 
     <figure class="hero-demo">
-      <div class="phone" aria-label="Tickets screen of the Agent Toolbox web app">
+      <div class="phone" aria-label="Tickets screen of the Routa web app">
         <div class="phone-bar">
           <strong>Tickets <span class="count" id="ticket-count">(1)</span></strong>
           <span>demo@toolbox.local</span>
@@ -103,7 +103,7 @@
         <li>
           <span class="step-n" aria-hidden="true">3</span>
           <h3>The site gets the value</h3>
-          <p>After approval the toolbox decrypts the real value from its AES-GCM vault and fills it in itself. The agent gets the result back with a short sentence to say aloud.</p>
+          <p>After approval Routa decrypts the real value from its AES-GCM vault and fills it in itself. The agent gets the result back with a short sentence to say aloud.</p>
           <pre class="snip"><code><span class="c-agent">agent sees</span>  card:visa
 <span class="c-site">site gets</span>   the real card number</code></pre>
         </li>
@@ -119,7 +119,7 @@
     </div>
     <aside class="why" aria-labelledby="why-title">
       <h3 id="why-title">Why the ÖBB tools run in your browser</h3>
-      <p>ÖBB's site is behind Cloudflare bot protection and blocks requests from servers. So the ÖBB tools run in your own Chrome, in your own ÖBB tab, through the Agent Toolbox extension. We respect the bot protection and do not try to get around it.</p>
+      <p>ÖBB's site is behind Cloudflare bot protection and blocks requests from servers. So the ÖBB tools run in your own Chrome, in your own ÖBB tab, through the Routa extension. We respect the bot protection and do not try to get around it.</p>
     </aside>
     </div>
 
@@ -152,7 +152,7 @@
       </li>
       <li class="you-step">
         <p class="who who-you">You tap Approve</p>
-        <p>The Agent Toolbox extension puts the ticket into the ÖBB cart in your own ÖBB tab.</p>
+        <p>The Routa extension puts the ticket into the ÖBB cart in your own ÖBB tab.</p>
         <p class="say"><span class="say-label">say</span>It's in your ÖBB cart for Max Mustermann, 69 euros 40. You pay on ÖBB's page.</p>
       </li>
       <li>
@@ -233,7 +233,7 @@
           </div>
           <div>
             <dt>Grok Bot</dt>
-            <dd>Connects to MCP servers, so it can use the toolbox endpoint below.</dd>
+            <dd>Connects to MCP servers, so it can use the Routa endpoint below.</dd>
             <dd class="status status-next">Next step</dd>
           </div>
         </dl>
@@ -245,7 +245,7 @@
 <span class="k">HTTP</span>  POST /agent/tools/&lt;tool&gt;
 <span class="k">Auth</span>  Authorization: Bearer &lt;agent token&gt;</code></pre>
         <h3 class="sub">Stack</h3>
-        <p class="stack">Python and FastAPI for the toolbox, the official MCP Python SDK over Streamable HTTP, a React web app, a Chrome extension (Manifest V3), SQLite, a Playwright runner, and Docker on a VPS behind Traefik.</p>
+        <p class="stack">Python and FastAPI for the Routa server, the official MCP Python SDK over Streamable HTTP, a React web app, a Chrome extension (Manifest V3), SQLite, a Playwright runner, and Docker on a VPS behind Traefik.</p>
       </div>
     </div>
   </section>
@@ -254,7 +254,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <p>Agent Toolbox, built on 18 December 2026 at the Grok Build Hackathon in Vienna by Roland, Moritz, Adam and Bilal.</p>
+    <p>Routa, built on 18 December 2026 at the Grok Build Hackathon in Vienna by Roland, Moritz, Adam and Bilal.</p>
     <a class="btn btn-light" href="https://github.com/NocturnalC0der/grok-build-18.12.2026">GitHub repository</a>
   </div>
 </footer>

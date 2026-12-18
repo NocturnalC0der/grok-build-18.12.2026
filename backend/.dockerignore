@@ -1,7 +1,7 @@
 # Patterns are relative to the build context (the repository root).
 # This file is next to backend/Dockerfile. BuildKit applies it on
 # `docker build -f backend/Dockerfile .`. Engines that only read
-# <context>/.dockerignore: copy this file to the repo root (deploy.sh
+# <context>/.dockerignore: copy this file to the repo root (gateway.sh
 # does that when the root file is missing). Do not ignore web/dist.
 
 .git

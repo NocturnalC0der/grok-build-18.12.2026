@@ -3,7 +3,7 @@
 # (172.18.0.1), so Traefik (inside gerbil's netns on that network) reaches it via the host, nothing else does,
 # and the container itself cannot open Pangolin's, Traefik's or szotar's ports.
 # Interpolation (${TRAEFIK_*}) comes from `docker compose --env-file deploy/.env`
-# (see deploy.sh). `env_file: .env` is deploy/.env, relative to this file.
+# (see gateway.sh). `env_file: .env` is deploy/.env, relative to this file.
 
 name: toolbox
 
@@ -44,6 +44,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  routa-site:
+    # Static landing page (site/), https://routa.rolandvan.com. Read-only, no secrets, tiny.
+    image: nginx:1.29-alpine
+    volumes:
+      - ../site:/usr/share/nginx/html:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    restart: unless-stopped
+    mem_limit: 64m
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+          cpus: "0.25"
+    networks:
+      - toolbox
+    ports:
+      - "${ROUTA_BIND:-172.18.0.1:18001}:80"
 
 networks:
   toolbox:

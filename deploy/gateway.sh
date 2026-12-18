@@ -15,6 +15,7 @@ set -euo pipefail
 HOST="${TOOLBOX_SSH_HOST:-gateway}"
 REMOTE_DIR="${TOOLBOX_REMOTE_DIR:-toolbox}"                 # relative to the remote home
 DOMAIN="${TOOLBOX_DOMAIN:-toolbox.rolandvan.com}"
+ROUTA_DOMAIN="${ROUTA_DOMAIN:-routa.rolandvan.com}"
 DYN="/opt/pangolin/config/traefik/dynamic_config.yml"
 CMD="${1:-}"
 cd "$(dirname "$0")/.."
@@ -54,6 +55,7 @@ up)
     ./backend ./deploy "$HOST:$REMOTE_DIR/"
   ssh "$HOST" "mkdir -p $REMOTE_DIR/web/dist"
   if [ -d web/dist ]; then rsync -az --delete web/dist/ "$HOST:$REMOTE_DIR/web/dist/"; fi
+  rsync -az --delete ./site "$HOST:$REMOTE_DIR/"
 
   echo "== 2/5 deploy/.env (created once, tokens printed once)"
   ssh "$HOST" "cd $REMOTE_DIR && if [ ! -f deploy/.env ]; then
@@ -129,6 +131,45 @@ open(path, "w").write(new)
 print("   route added (backup saved next to the file)")
 PY
 
+  echo "== 3b/5 Traefik route for $ROUTA_DOMAIN"
+  ssh "$HOST" "python3 - '$DYN' '$ROUTA_DOMAIN'" <<'PY'
+import shutil, sys, time
+path, domain = sys.argv[1], sys.argv[2]
+text = open(path).read()
+if "# routa-begin" in text:
+    print("   route already present, kept"); sys.exit(0)
+shutil.copy2(path, f"{path}.bak-routa-{time.strftime('%Y%m%d-%H%M%S')}")
+router = f"""    # routa-begin router (hackathon 2026-12-18; remove with deploy/gateway.sh down)
+    routa-router:
+      rule: "Host(`{domain}`)"
+      service: routa-service
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+    # routa-end router
+"""
+service = """    # routa-begin service
+    routa-service:
+      loadBalancer:
+        servers:
+          - url: "http://172.18.0.1:18001"
+    # routa-end service
+"""
+out = []
+for line in text.splitlines(keepends=True):
+    out.append(line)
+    if line.rstrip("\n") == "  routers:":
+        out.append(router)
+    elif line.rstrip("\n") == "  services:":
+        out.append(service)
+new = "".join(out)
+if new.count("# routa-begin") != 2:
+    sys.exit("   could not find '  routers:' and '  services:' in the file; nothing changed")
+open(path, "w").write(new)
+print("   route added (backup saved next to the file)")
+PY
+
   echo "== 4/5 build + start (first build downloads Python + Chromium, a few minutes)"
   compose up -d --build
 
@@ -160,15 +201,16 @@ logs)
 down)
   echo "== stop + remove container and data volume"
   compose down -v || true
-  echo "== remove Traefik route"
+  echo "== remove Traefik routes (toolbox + routa)"
   ssh "$HOST" "python3 - '$DYN'" <<'PY'
 import re, shutil, sys, time
 path = sys.argv[1]
 text = open(path).read()
-if "# toolbox-begin" not in text:
-    print("   no toolbox route found"); sys.exit(0)
+if "# toolbox-begin" not in text and "# routa-begin" not in text:
+    print("   no toolbox / routa route found"); sys.exit(0)
 shutil.copy2(path, f"{path}.bak-before-toolbox-down-{time.strftime('%Y%m%d-%H%M%S')}")
-text = re.sub(r"    # toolbox-begin.*?    # toolbox-end[^\n]*\n", "", text, flags=re.S)
+for tag in ("toolbox", "routa"):
+    text = re.sub(rf"    # {tag}-begin.*?    # {tag}-end[^\n]*\n", "", text, flags=re.S)
 open(path, "w").write(text)
 print("   route removed")
 PY

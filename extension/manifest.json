@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Agent Toolbox",
+  "name": "Routa",
   "version": "0.3",
   "description": "Runs ÖBB tools inside your own open ÖBB tab, so an agent can search and prepare a booking with you present.",
   "permissions": ["storage", "alarms"],

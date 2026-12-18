@@ -11,7 +11,7 @@ or on GitHub: branch `demo-extension` → Code → Download ZIP → unzip. You o
 ## 2. Install in Chrome
 1. Open `chrome://extensions`, switch on **Developer mode** (top right).
 2. **Load unpacked** → choose the `extension` folder (the one with `manifest.json`).
-3. Pin it: puzzle icon → pin "Agent Toolbox".
+3. Pin it: puzzle icon → pin "Routa".
 
 ## 3. Connect
 1. Ask Roland for the **extension token** (he prints it with `deploy/gateway.sh tab-token`). Never put it in git or chat.
