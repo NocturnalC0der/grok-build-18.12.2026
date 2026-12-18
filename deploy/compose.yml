@@ -1,0 +1,55 @@
+# Toolbox behind the existing Pangolin Traefik. No host ports: Traefik
+# reaches the container on the external network named by TRAEFIK_NETWORK.
+# Interpolation (${TRAEFIK_*}) comes from `docker compose --env-file deploy/.env`
+# (see deploy.sh). `env_file: .env` is deploy/.env, relative to this file.
+
+name: toolbox
+
+services:
+  toolbox:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: toolbox:demo
+    env_file:
+      - .env
+    volumes:
+      - toolbox-data:/data
+    restart: unless-stopped
+    # 1g is the cap. shm counts toward it on cgroup v2, so keep /dev/shm modest
+    # or Chromium and uvicorn fight for the same gigabyte.
+    mem_limit: 1g
+    shm_size: 256m
+    init: true
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    networks:
+      - traefik
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-pangolin}"
+      - "traefik.http.routers.toolbox.rule=Host(`toolbox.rolandvan.com`)"
+      - "traefik.http.routers.toolbox.entrypoints=websecure"
+      - "traefik.http.routers.toolbox.tls=true"
+      - "traefik.http.routers.toolbox.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.services.toolbox.loadbalancer.server.port=8000"
+
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK:-pangolin}
+    external: true
+
+volumes:
+  toolbox-data:
