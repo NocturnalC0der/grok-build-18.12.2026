@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Agent Toolbox – ÖBB tools",
+  "version": "0.1",
+  "description": "Runs ÖBB tools inside your own open ÖBB tab, so an agent can search and prepare a booking with you present.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://shop.oebbtickets.at/*", "<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://shop.oebbtickets.at/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "action": { "default_popup": "popup.html" }
+}
