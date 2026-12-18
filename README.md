@@ -30,17 +30,3 @@ We respect the bot protection and do not bypass it. The extension never pays.
 | `site/` | Static website for routa.rolandvan.com |
 | `deploy/` | Docker Compose and `gateway.sh` (deploy to the VPS behind Traefik); see `deploy/README.md` |
 | `notes/` | Design notes, architecture, build plan, Mazed and ÖBB notes |
-
-## Run locally
-
-```bash
-cd backend && python -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/python -m pytest -q
-.venv/bin/uvicorn toolbox.app:app --port 8000
-```
-
-```bash
-cd web && npm ci --ignore-scripts && npm run build
-```
-
-End-to-end check against a running server: `python -m toolbox.smoke` (env `TOOLBOX_URL`, `AGENT_TOKEN`, `UI_TOKEN`).
