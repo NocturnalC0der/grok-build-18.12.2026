@@ -3,7 +3,10 @@ import { api } from '../api'
 import type { LogEntry } from '../types'
 
 function pretty(value: unknown) {
-  return JSON.stringify(value ?? {}, null, 2)
+  if (!value || typeof value !== 'object') return String(value ?? '')
+  return Object.entries(value as Record<string, unknown>)
+    .map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
+    .join('\n')
 }
 
 export function Log() {
@@ -35,7 +38,7 @@ export function Log() {
     <div className="page">
       <h1>Log</h1>
       <p className="lede">
-        Closing shot: what the agent sent (handles) vs what the site got (resolved from your vault).
+        Every call your agents made. Left is what the agent sent, right is what the site received from your vault (shown masked).
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="stack">
@@ -50,8 +53,8 @@ export function Log() {
                 {new Date(entry.time * 1000).toLocaleString()}
               </span>
             </div>
-            <h2 style={{ marginTop: 10 }}>{entry.tool}</h2>
-            <p>{entry.summary}</p>
+            <h2 style={{ marginTop: 10 }}>{entry.tool.replace(/_/g, ' ')}</h2>
+            <p>{entry.summary.split(' · ').slice(0, 3).join(', ')}</p>
             <div className="compare">
               <div>
                 <h3>Agent saw</h3>

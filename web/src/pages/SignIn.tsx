@@ -36,7 +36,7 @@ export function SignIn() {
       <img className="mark" src="/icon.svg" alt="" />
       <h1>Toolbox</h1>
       <p className="lede">
-        Sign in once. Agents connect here. Secrets stay in your vault — approve acts on this phone.
+        Your agents use your saved address and card without ever seeing them. Anything that spends money waits for your OK here.
       </p>
       <form className="stack" onSubmit={onSubmit}>
         <label className="field">

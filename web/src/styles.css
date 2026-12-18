@@ -106,8 +106,8 @@ a {
 
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.6;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -403,3 +403,16 @@ label.field textarea {
     transform: scale(1.1);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .page, .pulse { animation: none; }
+}
+
+.facts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.facts li { padding: 2px 0; }

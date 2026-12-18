@@ -49,7 +49,7 @@ export function Vault() {
   return (
     <div className="page">
       <h1>Vault</h1>
-      <p className="lede">Handles and masks only leave this box. Agents never see the plaintext.</p>
+      <p className="lede">Agents get a name like card:visa and a mask like Visa •••• 4242. The real value never leaves the toolbox.</p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="stack">
         {items.length === 0 ? <div className="empty card">No secrets yet. Add an address or test card.</div> : null}

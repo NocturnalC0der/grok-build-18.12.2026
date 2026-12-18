@@ -2,6 +2,23 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import type { Ticket } from '../types'
 
+const APPS: Record<string, string> = { shop: 'Shop', oebb: 'ÖBB', echo: 'Test' }
+
+// "shop_checkout" -> "Shop: checkout", "oebb_prepare_checkout" -> "ÖBB: prepare checkout"
+function title(tool: string) {
+  const [app, ...rest] = tool.split('_')
+  return APPS[app] ? `${APPS[app]}: ${rest.join(' ')}` : tool.replace(/_/g, ' ')
+}
+
+// "shop · shop_checkout · cart=cart_1 addr=Home card=Visa •••• 4242" -> ["cart: cart_1", "addr: Home", "card: Visa •••• 4242"]
+function details(summary: string) {
+  const args = summary.split(' · ').slice(2).join(' · ')
+  return args
+    .split(/\s(?=[a-z_]+=)/)
+    .filter(Boolean)
+    .map((part) => part.replace('=', ': '))
+}
+
 export function Tickets() {
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [error, setError] = useState('')
@@ -41,7 +58,7 @@ export function Tickets() {
     <div className="page">
       <h1>Tickets</h1>
       <p className="lede">
-        Act tools wait here. Approve binds to the argument hash — changed args are refused.
+        When an agent wants to buy or book something, it waits here. If the agent changes the request after you approve, it is refused.
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
 
@@ -62,10 +79,12 @@ export function Tickets() {
                 {new Date(ticket.created * 1000).toLocaleTimeString()}
               </span>
             </div>
-            <h2 style={{ marginTop: 10 }}>{ticket.summary_for_phone}</h2>
-            <p className="mono" style={{ marginTop: 8 }}>
-              {ticket.tool}
-            </p>
+            <h2 style={{ marginTop: 10 }}>{title(ticket.tool)}</h2>
+            <ul className="facts">
+              {details(ticket.summary_for_phone).map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
             <div className="actions">
               <button
                 className="primary"
@@ -99,10 +118,10 @@ export function Tickets() {
                 <div className="row">
                   <span className={`badge ${ticket.state}`}>{ticket.state}</span>
                   <span className="meta" style={{ textAlign: 'right' }}>
-                    {ticket.tool}
+                    {new Date(ticket.created * 1000).toLocaleTimeString()}
                   </span>
                 </div>
-                <p style={{ marginTop: 8 }}>{ticket.summary_for_phone}</p>
+                <p style={{ marginTop: 8 }}>{title(ticket.tool)}</p>
               </div>
             ))}
           </div>

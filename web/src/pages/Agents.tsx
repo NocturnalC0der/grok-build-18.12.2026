@@ -59,7 +59,7 @@ export function Agents() {
     <div className="page">
       <h1>Agents</h1>
       <p className="lede">
-        One MCP URL for every agent. Copy the URL and a bearer token into Grok Bot or any MCP client.
+        Give an agent this URL and a token. Mazed, Grok or any MCP client works; each token can be revoked on its own.
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
 
@@ -98,7 +98,7 @@ export function Agents() {
           tokens.map((t) => (
             <div className="card" key={t.id}>
               <h2>Token {t.id}</h2>
-              <p>Created {t.created_at}</p>
+              <p>Created {new Date(t.created_at).toLocaleString()}</p>
               <div className="actions">
                 <button className="danger" type="button" disabled={busy} onClick={() => void revoke(t.id)}>
                   Revoke
