@@ -6,6 +6,9 @@ that costs money waits in the web app until you approve it.
 
 Built at the Grok Build Hackathon Vienna, 18 December 2026.
 
+- **Website:** https://routa.rolandvan.com
+- **Server and web app:** https://toolbox.rolandvan.com (MCP at `/mcp`, HTTP actions at `/agent/tools/<tool>`)
+
 ## Built with
 
 - **Mazed: the voice assistant.** The demo agent is a Mazed voice agent. It calls Routa's HTTP actions to search ÖBB
@@ -16,9 +19,6 @@ Built at the Grok Build Hackathon Vienna, 18 December 2026.
 ## Contributors
 
 Roland, Moritz, Adam, Bilal and Grok Build.
-
-- **Website:** https://routa.rolandvan.com
-- **Server and web app:** https://toolbox.rolandvan.com (MCP at `/mcp`, HTTP actions at `/agent/tools/<tool>`)
 
 ## How it works
 
