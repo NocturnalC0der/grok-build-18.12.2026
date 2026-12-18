@@ -9,6 +9,8 @@ Required API:
 from __future__ import annotations
 
 import asyncio
+import time
+import os
 import hashlib
 import importlib.util
 import sys
@@ -18,6 +20,13 @@ from typing import Any
 
 import httpx
 from bs4 import BeautifulSoup
+
+TOOL_TIMEOUT_S = float(os.environ.get("TOOLBOX_TOOL_TIMEOUT_S", "45"))      # a tool that hangs is stopped
+PAGE_TIMEOUT_MS = int(os.environ.get("TOOLBOX_PAGE_TIMEOUT_MS", "20000"))   # default wait per Playwright action
+CONTEXT_IDLE_S = float(os.environ.get("TOOLBOX_CONTEXT_IDLE_S", "600"))     # close a user's browser after 10 min unused
+MAX_CONTEXTS = int(os.environ.get("TOOLBOX_MAX_CONTEXTS", "4"))             # at most this many users' browsers open
+BROWSER_LOCALE = os.environ.get("TOOLBOX_BROWSER_LOCALE", "en-US")
+BROWSER_TIMEZONE = os.environ.get("TOOLBOX_BROWSER_TIMEZONE", "Europe/Vienna")
 
 from ..contracts import ToolResult, ToolSpec, Toolset, Vault
 
@@ -79,6 +88,7 @@ class ToolRunner:
         self._browser: Any = None
         self._contexts: dict[str, Any] = {}
         self._pages: dict[str, Any] = {}
+        self._last_used: dict[str, float] = {}
         self._lock = asyncio.Lock()
 
     def context(
@@ -108,15 +118,35 @@ class ToolRunner:
             raise RuntimeError("browser runner is disabled")
         async with self._lock:
             browser = await self._ensure_browser()
+            await self._close_idle(keep=user_id)
             context = self._contexts.get(user_id)
             if context is None:
-                context = await browser.new_context()
+                # English pages, Austrian time (dates and departure times on Austrian sites come out right)
+                context = await browser.new_context(locale=BROWSER_LOCALE, timezone_id=BROWSER_TIMEZONE)
+                context.set_default_timeout(PAGE_TIMEOUT_MS)
                 self._contexts[user_id] = context
             page = self._pages.get(user_id)
             if page is None or page.is_closed():
                 page = await context.new_page()
                 self._pages[user_id] = page
+            self._last_used[user_id] = time.monotonic()
             return page
+
+    async def _close_idle(self, keep: str) -> None:
+        """Close browser contexts unused for CONTEXT_IDLE_S, and the oldest ones beyond MAX_CONTEXTS. Caller holds the lock."""
+        now = time.monotonic()
+        idle = [u for u, t in self._last_used.items() if u != keep and now - t > CONTEXT_IDLE_S]
+        by_age = sorted((u for u in self._contexts if u != keep), key=lambda u: self._last_used.get(u, 0.0))
+        overflow = by_age[: max(0, len(self._contexts) - MAX_CONTEXTS + (0 if keep in self._contexts else 1))]
+        for user in set(idle) | set(overflow):
+            self._pages.pop(user, None)
+            self._last_used.pop(user, None)
+            context = self._contexts.pop(user, None)
+            if context is not None:
+                try:
+                    await context.close()
+                except Exception:
+                    pass
 
     async def _ensure_browser(self) -> Any:
         if self._browser is not None:
@@ -167,7 +197,9 @@ class ToolRunner:
         module = self._load(toolset, tool)
         ctx = self.context(toolset, tool, user_id, ticket_id)
         try:
-            raw = await module.run(args, ctx)
+            raw = await asyncio.wait_for(module.run(args, ctx), timeout=TOOL_TIMEOUT_S)
+        except asyncio.TimeoutError as exc:
+            raise RuntimeError(f"{tool.name} failed: timed out after {TOOL_TIMEOUT_S:g} s") from exc
         except PermissionError:
             raise
         except Exception as exc:
@@ -177,6 +209,7 @@ class ToolRunner:
     async def aclose(self) -> None:
         async with self._lock:
             self._pages.clear()
+            self._last_used.clear()
             for context in list(self._contexts.values()):
                 await context.close()
             self._contexts.clear()
