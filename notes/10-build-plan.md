@@ -92,8 +92,15 @@ Apps: ÖBB (hero), our Stripe test shop (fallback)
 ```
 (`host` and the file extension are placeholders. C fills them in from the capture.)
 
-**4.2 Tool script signature** (one per tool):
-`run(args, ctx) → { data, summary }`, where `ctx` = `{ user_id, session(host), secret(handle), fetch, page }`. `ctx.secret` works only for handles listed in the tool, only for the toolset's host, and for an act tool only inside an approved ticket.
+**4.2 Tool script signature** (one Python file per tool, as built in step A):
+`async def run(args, ctx)` returns `{"data": ..., "summary": "one line"}` (or a `ToolResult`). `ctx` has `user_id`, `host`
+(the toolset's host), `ticket_id`, `tool`, and:
+- `ctx.secret(handle)`: the real value. Only for handle kinds listed in the tool's `handles` (or the toolset's `login`),
+  only released for the toolset's `host`, and payment/login kinds only inside an approved ticket.
+- `ctx.http`: an `httpx.AsyncClient` (runner `http` or `html`) · `ctx.soup(html)`: BeautifulSoup (runner `html`)
+- `await ctx.page()`: a headless Chromium page, one browser context per user, cookies kept (runner `browser`)
+- runner `python`: plain code, no network helpers.
+Example: `backend/toolsets/echo/echo_pay.py`. The gate scrubs every vault value from results; the script doesn't have to.
 
 **4.3 Built-in MCP tools** (always present):
 `vault_list()` → handles + masks · `ticket_status(id)` → state + redacted result · `apps_list()` → installed toolsets.
@@ -101,6 +108,19 @@ Apps: ÖBB (hero), our Stripe test shop (fallback)
 **4.4 Ticket record:** `{ id, user_id, tool, args_redacted, args_hash, summary_for_phone, state: waiting|approved|rejected|expired|done, created, decided_at, result_redacted }`. The phone shows `summary_for_phone`, for example "ÖBB · Wien Hbf → Salzburg · 07:08 · €19.90 · Visa •••• 4242", and approves `{id, args_hash}`.
 
 **4.5 Internal HTTP** (web UI ↔ server): `POST /api/vault`, `GET /api/vault` (masks), `GET /api/tickets`, `POST /api/tickets/:id/decide`, `GET /api/log`, `POST /api/capture/start`, `POST /api/capture/stop`, `POST /api/agents/token`.
+
+## Step A status (15:10): built, deployed, on branch `a-core` and `main`
+
+- **Live:** `https://toolbox.rolandvan.com/mcp` (MCP, Streamable HTTP). Header `Authorization: Bearer <agent token>`; ask Roland
+  for the token (it is only on the server). `/health` is open. Today it serves the test toolset `echo` (`echo_read` read,
+  `echo_pay` act with `card:visa`) and the built-ins `vault_list`, `ticket_status`, `apps_list`.
+- **Phone API (for B):** `GET /api/vault`, `GET /api/tickets`, `GET /api/tickets/{id}`, `POST /api/tickets/{id}/decide`
+  `{"approve": true, "args_hash": "..."}`, `GET /api/log`. Header `Authorization: Bearer <phone token>` (user `demo`). The vault is
+  `backend/toolbox/vault_stub.py` until B's real vault replaces it (same interface, `contracts.Vault`).
+- **New toolset (for C and D):** add `backend/toolsets/<app>/toolset.json` + one script per tool (4.1, 4.2). The registry loads
+  every folder at start. Redeploy: `deploy/gateway.sh up` from Roland's Mac.
+- **Agent auth (for D):** replace `FileTokenResolver` in `backend/toolbox/auth.py` (interface `contracts.TokenResolver`).
+- **Code map:** `backend/README.md`. 22 tests: `cd backend && python -m pytest`.
 
 ## 5. Who builds what
 
