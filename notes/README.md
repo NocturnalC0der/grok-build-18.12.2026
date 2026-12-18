@@ -11,6 +11,7 @@ Our reasoning so far, from the morning of 18 Dec. The notes were written by Reed
 5. [05 · ÖBB walkthrough](05-walkthrough-oebb.drawio.png): teaching the toolbox ÖBB once by capture, then an agent buying a ticket through the tools.
 6. [06 · Gmail walkthrough](06-walkthrough-gmail.drawio.png): the official-API case. No capture, Google's permission screen, and an email trying to inject instructions.
 7. [07 · What generalises](07-what-generalises.drawio.png): the general two-phase flow, where things live, what's the same and different, and how it maps to the bridge design.
+8. [08 · The three parts](08-three-parts.drawio.png): the main agent (not ours), the toolbox in the cloud, and the phone app. Who operates each, when it's used, what it stores, and what flows between them.
 
 The diagrams are PNGs with the draw.io diagram embedded. Open them in draw.io (app.diagrams.net or the desktop app) to edit.
 
