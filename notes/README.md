@@ -8,6 +8,11 @@ Our reasoning so far, from the morning of 18 Dec. The notes were written by Reed
 2. [02 · Overall take](02-overall-take.md): the verdict, "tools, not screens", the scope for six hours, and a possible split.
 3. [03 · What changes compared with Instinct](03-what-changes-vs-instinct.md): how the translator works, what changes for the user, the shared-library angle, and who the customer is.
 4. [04 · Architecture design](04-architecture-design.md) (Roland): the Grok bridge, a cloud MCP server with ticket approval on the phone; what Grok supports, the requirements, and open questions, from Grok's official docs.
+5. [05 · ÖBB walkthrough](05-walkthrough-oebb.drawio.png): teaching the toolbox ÖBB once by capture, then an agent buying a ticket through the tools.
+6. [06 · Gmail walkthrough](06-walkthrough-gmail.drawio.png): the official-API case. No capture, Google's permission screen, and an email trying to inject instructions.
+7. [07 · What generalises](07-what-generalises.drawio.png): the general two-phase flow, where things live, what's the same and different, and how it maps to the bridge design.
+
+The diagrams are PNGs with the draw.io diagram embedded. Open them in draw.io (app.diagrams.net or the desktop app) to edit.
 
 ## Adam's starting thesis (from his brainstorming canvas)
 
