@@ -80,3 +80,37 @@ class TokenStore:
                 (_digest(token),),
             )
         return cursor.rowcount > 0
+
+    def list_for_user(self, user_id: str) -> list[dict[str, str]]:
+        """Handles + created times only. No raw token (shown once at issue)."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                select token_hash, created_at from tokens
+                where user_id = ?
+                order by created_at desc
+                """,
+                (user_id,),
+            ).fetchall()
+        return [
+            {
+                "id": str(row[0])[:12],
+                "created_at": str(row[1]),
+            }
+            for row in rows
+        ]
+
+    def revoke_by_id(self, user_id: str, token_id: str) -> bool:
+        """Revoke by the short id returned from list_for_user (hash prefix)."""
+        if not token_id or len(token_id) < 8:
+            return False
+        with self._connect() as conn:
+            rows = conn.execute(
+                "select token_hash from tokens where user_id = ?",
+                (user_id,),
+            ).fetchall()
+            match = [r[0] for r in rows if str(r[0]).startswith(token_id)]
+            if len(match) != 1:
+                return False
+            cursor = conn.execute("delete from tokens where token_hash = ?", (match[0],))
+        return cursor.rowcount > 0

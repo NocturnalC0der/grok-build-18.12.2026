@@ -1,0 +1,71 @@
+import { useState, type FormEvent } from 'react'
+import { useAuth } from '../auth'
+
+export function SignIn() {
+  const { login, signup } = useAuth()
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('demo@toolbox.local')
+  const [password, setPassword] = useState('demo')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      if (mode === 'login') await login(email, password)
+      else await signup(email, password)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign-in failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="auth-screen">
+      <img className="mark" src="/icon.svg" alt="" />
+      <h1>Toolbox</h1>
+      <p className="lede">
+        Sign in once. Agents connect here. Secrets stay in your vault — approve acts on this phone.
+      </p>
+      <form className="stack" onSubmit={onSubmit}>
+        <label className="field">
+          Email
+          <input
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </label>
+        <label className="field">
+          Password
+          <input
+            type="password"
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+        {error ? <div className="flash">{error}</div> : null}
+        <button className="primary" type="submit" disabled={busy}>
+          {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create test account'}
+        </button>
+        <button
+          className="ghost"
+          type="button"
+          onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+        >
+          {mode === 'login' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
+        </button>
+      </form>
+      <p className="meta" style={{ marginTop: 18 }}>
+        Demo account: demo@toolbox.local / demo
+      </p>
+    </div>
+  )
+}

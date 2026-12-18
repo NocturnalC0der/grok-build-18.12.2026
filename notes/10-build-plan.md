@@ -109,6 +109,14 @@ Example: `backend/toolsets/echo/echo_pay.py`. The gate scrubs every vault value 
 
 **4.5 Internal HTTP** (web UI ↔ server): `POST /api/vault`, `GET /api/vault` (masks), `GET /api/tickets`, `POST /api/tickets/:id/decide`, `GET /api/log`, `POST /api/capture/start`, `POST /api/capture/stop`, `POST /api/agents/token`.
 
+## Step B status (local, branch `b-vault-ui`): React phone UI + encrypted vault
+
+- **Web:** `web/` Vite React PWA — Vault, Agents, Tickets (2 s poll), Log (agent saw vs site got). Build → `web/dist`.
+- **Auth:** email/password + `toolbox_session` cookie. Demo: `demo@toolbox.local` / `demo`. Legacy `TOOLBOX_UI_TOKEN` bearer still works for smoke.
+- **Vault:** `toolbox/vault.py` envelope encryption (AES-GCM); `POST/GET /api/vault`. Replaces stub in `app.py`.
+- **Agents:** `POST /api/agents/token`, `GET /api/agents`, `DELETE /api/agents/{id}` via D's digest store.
+- **Not done by B:** push to `main` (needs permission), VPS redeploy.
+
 ## Step A status (15:10): built, deployed, on branch `a-core` and `main`
 
 - **Live:** `https://toolbox.rolandvan.com/mcp` (MCP, Streamable HTTP). Header `Authorization: Bearer <agent token>`; ask Roland

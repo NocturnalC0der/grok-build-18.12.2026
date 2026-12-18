@@ -225,12 +225,20 @@ async def test_unknown_tool_and_expired_ticket(tmp_path):
 def test_phone_api_lists_and_decides(tmp_path):
     import asyncio
 
+    from auth.store import TokenStore
+
+    from toolbox.db import connect
+    from toolbox.users import UserStore
+
     gate, runner, vault, _db = build(tmp_path)
     waiting = asyncio.run(
         gate.call("demo", "echo_pay", {"amount_eur": 3, "card": "card:visa"})
     )
+    users = UserStore(connect(tmp_path / "users.sqlite"))
+    users.ensure_demo()
+    tokens = TokenStore(tmp_path / "agents.sqlite")
     app = FastAPI()
-    app.include_router(build_api_router(gate, vault, "phone-token"))
+    app.include_router(build_api_router(gate, vault, users, tokens, "phone-token"))
     with TestClient(app) as client:
         assert client.get("/api/tickets").status_code == 401
         headers = {"Authorization": "Bearer phone-token"}
@@ -272,6 +280,6 @@ def test_phone_api_lists_and_decides(tmp_path):
     assert runner.calls == [{"tool": "echo_pay", "ticket_id": waiting["ticket_id"]}]
 
     open_app = FastAPI()
-    open_app.include_router(build_api_router(gate, vault, ""))
+    open_app.include_router(build_api_router(gate, vault, users, tokens, ""))
     with TestClient(open_app) as client:
         assert client.get("/api/tickets").status_code == 200
