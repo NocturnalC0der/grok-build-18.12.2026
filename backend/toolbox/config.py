@@ -15,3 +15,4 @@ UI_TOKEN = os.environ.get("TOOLBOX_UI_TOKEN", "")      # bearer for the phone AP
 BROWSER = os.environ.get("TOOLBOX_BROWSER", "1") == "1"
 TICKET_TTL_S = int(os.environ.get("TOOLBOX_TICKET_TTL_S", "600"))
 WEB_DIST = Path(os.environ.get("TOOLBOX_WEB_DIST", BASE.parent / "web" / "dist"))
+DOCS = os.environ.get("TOOLBOX_DOCS", "1") == "1"       # /docs + /openapi.json: on locally, off on the public server

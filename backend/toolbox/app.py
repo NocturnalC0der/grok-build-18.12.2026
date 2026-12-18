@@ -37,7 +37,9 @@ def create_app() -> FastAPI:
             yield
         await runner.aclose()
 
-    app = FastAPI(title="Agent toolbox", lifespan=lifespan)
+    app = FastAPI(title="Agent toolbox", lifespan=lifespan,
+                  docs_url="/docs" if config.DOCS else None, redoc_url=None,
+                  openapi_url="/openapi.json" if config.DOCS else None)
 
     @app.get("/health")
     def health() -> dict:

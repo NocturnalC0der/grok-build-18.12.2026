@@ -1,5 +1,7 @@
-# Toolbox behind the existing Pangolin Traefik. No host ports: Traefik
-# reaches the container on the external network named by TRAEFIK_NETWORK.
+# Toolbox behind the existing Pangolin Traefik, ISOLATED from the Pangolin network (hardened 2026-12-18).
+# It has its own bridge network. Its port is published only on the host address of the pangolin network
+# (172.18.0.1), so Traefik (inside gerbil's netns on that network) reaches it via the host, nothing else does,
+# and the container itself cannot open Pangolin's, Traefik's or szotar's ports.
 # Interpolation (${TRAEFIK_*}) comes from `docker compose --env-file deploy/.env`
 # (see deploy.sh). `env_file: .env` is deploy/.env, relative to this file.
 
@@ -25,8 +27,13 @@ services:
       resources:
         limits:
           memory: 1g
+          cpus: "1.0"
     networks:
-      - traefik
+      - toolbox
+    ports:
+      - "${TOOLBOX_BIND:-172.18.0.1:18000}:8000"
+    environment:
+      TOOLBOX_DOCS: "0"
     healthcheck:
       test:
         - CMD
@@ -37,19 +44,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=${TRAEFIK_NETWORK:-pangolin}"
-      - "traefik.http.routers.toolbox.rule=Host(`toolbox.rolandvan.com`)"
-      - "traefik.http.routers.toolbox.entrypoints=websecure"
-      - "traefik.http.routers.toolbox.tls=true"
-      - "traefik.http.routers.toolbox.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
-      - "traefik.http.services.toolbox.loadbalancer.server.port=8000"
 
 networks:
-  traefik:
-    name: ${TRAEFIK_NETWORK:-pangolin}
-    external: true
+  toolbox:
+    name: toolbox
 
 volumes:
   toolbox-data:

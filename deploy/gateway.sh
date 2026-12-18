@@ -75,7 +75,13 @@ import shutil, sys, time
 path, domain = sys.argv[1], sys.argv[2]
 text = open(path).read()
 if "# toolbox-begin" in text:
-    print("   route already present, kept"); sys.exit(0)
+    new = text.replace('url: "http://toolbox:8000"', 'url: "http://172.18.0.1:18000"')
+    if new != text:
+        shutil.copy2(path, f"{path}.bak-toolbox-{time.strftime('%Y%m%d-%H%M%S')}")
+        open(path, "w").write(new); print("   route target moved to 172.18.0.1:18000 (isolated network)")
+    else:
+        print("   route already present, kept")
+    sys.exit(0)
 shutil.copy2(path, f"{path}.bak-toolbox-{time.strftime('%Y%m%d-%H%M%S')}")
 router = f"""    # toolbox-begin router (hackathon 2026-12-18; remove with deploy/gateway.sh down)
     toolbox-router:
@@ -91,7 +97,7 @@ service = """    # toolbox-begin service
     toolbox-service:
       loadBalancer:
         servers:
-          - url: "http://toolbox:8000"
+          - url: "http://172.18.0.1:18000"
     # toolbox-end service
 """
 lines = text.splitlines(keepends=True)
