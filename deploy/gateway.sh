@@ -17,6 +17,20 @@ DYN="/opt/pangolin/config/traefik/dynamic_config.yml"
 CMD="${1:-}"
 cd "$(dirname "$0")/.."
 
+# ---- SSH first: one shared connection for every step (rsync, ssh, compose), checked before anything runs
+CTL="${TMPDIR:-/tmp}/toolbox-ssh-%r@%h:%p"
+SSH_OPTS=(-o ControlMaster=auto -o ControlPath="$CTL" -o ControlPersist=10m -o ConnectTimeout=8 -o ServerAliveInterval=30)
+ssh() { command ssh "${SSH_OPTS[@]}" "$@"; }
+export RSYNC_RSH="ssh ${SSH_OPTS[*]}"
+case "$CMD" in up|status|logs|down)
+  echo "== 0 ssh $HOST"
+  if ! ssh "$HOST" 'echo "   connected to $(hostname) as $(whoami)"; docker info >/dev/null 2>&1 || { echo "   docker not usable"; exit 3; }'; then
+    echo "Cannot use $HOST over SSH. Is WireGuard on (gateway only accepts SSH from 10.66.0.x)? Try: ssh $HOST"
+    exit 1
+  fi
+  trap 'command ssh -o ControlPath="$CTL" -O exit "$HOST" 2>/dev/null || true' EXIT
+;; esac
+
 compose() { ssh "$HOST" "cd $REMOTE_DIR && docker compose -f deploy/compose.yml --env-file deploy/.env $*"; }
 
 health() {
