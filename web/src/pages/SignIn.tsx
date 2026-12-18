@@ -33,7 +33,6 @@ export function SignIn() {
 
   return (
     <div className="auth-screen">
-      <img className="mark" src="/icon.svg" alt="" />
       <h1>Toolbox</h1>
       <p className="lede">
         Your agents use your saved address and card without ever seeing them. Anything that spends money waits for your OK here.

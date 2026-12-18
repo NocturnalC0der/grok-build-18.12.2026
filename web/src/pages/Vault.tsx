@@ -52,7 +52,7 @@ export function Vault() {
       <p className="lede">Agents get a name like card:visa and a mask like Visa •••• 4242. The real value never leaves the toolbox.</p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="stack">
-        {items.length === 0 ? <div className="empty card">No secrets yet. Add an address or test card.</div> : null}
+        {items.length === 0 ? <div className="empty card">Nothing saved yet. Add an address or a test card below.</div> : null}
         {items.map((item) => (
           <div className="card" key={item.handle}>
             <h2>{item.mask}</h2>
@@ -64,7 +64,7 @@ export function Vault() {
 
       <form className="card stack" style={{ marginTop: 16 }} onSubmit={onAdd}>
         <h2>Add entry</h2>
-        <p>Test values only. Stripe test cards are fine for today.</p>
+        <p>Use test values only, for example the card number 4242 4242 4242 4242.</p>
         <label className="field">
           Kind
           <select value={kind} onChange={(e) => setKind(e.target.value)}>

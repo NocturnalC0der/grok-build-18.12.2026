@@ -38,11 +38,11 @@ export function Log() {
     <div className="page">
       <h1>Log</h1>
       <p className="lede">
-        Every call your agents made. Left is what the agent sent, right is what the site received from your vault (shown masked).
+        Every call your agents made. Card and address values are shown masked.
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="stack">
-        {entries.length === 0 ? <div className="empty card">No calls yet.</div> : null}
+        {entries.length === 0 ? <div className="empty card">No calls yet. Each tool call an agent makes shows up here.</div> : null}
         {entries.map((entry, i) => (
           <div className="card" key={`${entry.time}-${entry.tool}-${i}`}>
             <div className="row">
@@ -57,11 +57,11 @@ export function Log() {
             <p>{entry.summary.split(' · ').slice(0, 3).join(', ')}</p>
             <div className="compare">
               <div>
-                <h3>Agent saw</h3>
+                <h3>Agent sent</h3>
                 <pre>{pretty(entry.agent_saw ?? entry.args_redacted)}</pre>
               </div>
               <div>
-                <h3>Site got</h3>
+                <h3>Site received</h3>
                 <pre>{pretty(entry.site_got ?? entry.args_redacted)}</pre>
               </div>
             </div>

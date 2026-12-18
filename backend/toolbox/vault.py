@@ -46,15 +46,11 @@ def _mask_for(kind: str, label: str, value: str) -> str:
         last4 = digits[-4:] if len(digits) >= 4 else "????"
         return f"{label} •••• {last4}"
     if kind == "addr":
-        # Prefer "Label, City …" without the street number detail.
-        city = ""
-        for part in value.replace("\n", ",").split(","):
-            part = part.strip()
-            if any(ch.isdigit() for ch in part) and len(part) <= 12:
-                continue
-            if part and not any(ch.isdigit() for ch in part[:1]):
-                city = part
-                break
+        # Label + city only. The city is the text after a 4-5 digit postcode ("1010 Wien" -> "Wien").
+        # Never the street or house number: agents see this mask.
+        import re
+        m = re.search(r"\b\d{4,5}\s+([^\d,\n]+)", value)
+        city = m.group(1).strip() if m else ""
         return f"{label}, {city}" if city else label
     if kind == "login":
         return f"{label}, signed in"

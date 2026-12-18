@@ -1,14 +1,23 @@
 import type { AgentToken, LogEntry, Me, Ticket, VaultItem } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  let res: Response
+  try {
+    res = await fetch(path, {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(init?.headers ?? {}),
     },
     ...init,
-  })
+    })
+  } catch {
+    throw new Error("Can't reach the toolbox. Check your connection and try again.")
+  }
+  if (res.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/me') {
+    throw new Error('You are signed out. Reload the page and sign in again.')
+  }
+  if (res.status === 429) throw new Error('Too many attempts. Wait 10 minutes, then try again.')
   if (!res.ok) {
     let detail = res.statusText
     try {

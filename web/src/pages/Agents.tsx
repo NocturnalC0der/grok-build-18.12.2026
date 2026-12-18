@@ -37,6 +37,7 @@ export function Agents() {
   }
 
   async function revoke(id: string) {
+    if (!window.confirm('Revoke this token? The agent using it stops working right away.')) return
     setBusy(true)
     try {
       await api.revokeToken(id)
@@ -59,7 +60,7 @@ export function Agents() {
     <div className="page">
       <h1>Agents</h1>
       <p className="lede">
-        Give an agent this URL and a token. Mazed, Grok or any MCP client works; each token can be revoked on its own.
+        Create one token per agent. Mazed, Grok or any MCP client works, and you can revoke each token on its own.
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
 
@@ -93,7 +94,7 @@ export function Agents() {
 
       <div className="stack" style={{ marginTop: 16 }}>
         {tokens.length === 0 ? (
-          <div className="empty card">No agent tokens yet.</div>
+          <div className="empty card">No agent tokens yet. Create one to connect an agent.</div>
         ) : (
           tokens.map((t) => (
             <div className="card" key={t.id}>

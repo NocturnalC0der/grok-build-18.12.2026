@@ -56,9 +56,9 @@ export function Tickets() {
 
   return (
     <div className="page">
-      <h1>Tickets</h1>
+      <h1>Tickets{waiting.length ? ` (${waiting.length})` : ''}</h1>
       <p className="lede">
-        When an agent wants to buy or book something, it waits here. If the agent changes the request after you approve, it is refused.
+        Agents wait here before they buy or book anything.
       </p>
       {error ? <div className="flash" style={{ marginBottom: 12 }}>{error}</div> : null}
 
@@ -66,8 +66,8 @@ export function Tickets() {
         {waiting.length === 0 ? (
           <div className="empty card">
             <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
-              <span className="pulse" />
-              <span>Listening for approvals…</span>
+              <span className="pulse" aria-hidden="true" />
+              <span>Nothing to approve right now. New requests appear here by themselves.</span>
             </div>
           </div>
         ) : null}
@@ -92,7 +92,7 @@ export function Tickets() {
                 disabled={busyId === ticket.id}
                 onClick={() => void decide(ticket, true)}
               >
-                Approve
+                {busyId === ticket.id ? 'Approving…' : 'Approve'}
               </button>
               <button
                 className="danger"
@@ -109,7 +109,7 @@ export function Tickets() {
 
       {rest.length ? (
         <>
-          <h2 style={{ margin: '22px 0 10px', fontSize: '0.95rem', color: 'var(--muted)' }}>
+          <h2 style={{ margin: '28px 0 10px', fontSize: '0.9rem', color: 'var(--muted)' }}>
             Recent
           </h2>
           <div className="stack">
