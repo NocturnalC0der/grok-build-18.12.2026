@@ -1,6 +1,6 @@
 # 11 · Connecting a Mazed voice agent to the toolbox
 
-18 Dec 2026, 16:15 · Roland. Mazed's docs are "coming soon" ([mazed.ai/docs](https://mazed.ai/docs)); its homepage lists
+18 Dec 2026, 16:05 · Roland. Mazed's docs are "coming soon" ([mazed.ai/docs](https://mazed.ai/docs)); its homepage lists
 "Native Actions: API calls". So the toolbox offers **plain HTTP calls** next to MCP. If the Mazed canvas turns out to
 support MCP, use `https://toolbox.rolandvan.com/mcp` with the same bearer token instead.
 
