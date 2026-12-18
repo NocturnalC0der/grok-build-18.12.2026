@@ -50,6 +50,7 @@ up)
     --exclude '.git' --exclude '.venv' --exclude '__pycache__' --exclude '.pytest_cache' \
     --exclude 'backend/data' --exclude 'deploy/.env' --exclude 'node_modules' --exclude '*.egg-info' \
     ./backend ./deploy "$HOST:$REMOTE_DIR/"
+  ssh "$HOST" "mkdir -p $REMOTE_DIR/web/dist"
   if [ -d web/dist ]; then rsync -az --delete web/dist/ "$HOST:$REMOTE_DIR/web/dist/"; fi
 
   echo "== 2/5 deploy/.env (created once, tokens printed once)"

@@ -52,11 +52,8 @@ COPY backend/toolsets ./toolsets
 RUN pip install --no-cache-dir --no-build-isolation --no-deps --force-reinstall . \
  && rm -rf toolbox.egg-info
 
-# web/dist is gitignored and may be absent. Copy it when the context has one.
-RUN --mount=type=bind,source=.,target=/ctx,ro \
-    if [ -d /ctx/web/dist ] && [ -n "$(ls -A /ctx/web/dist 2>/dev/null || true)" ]; then \
-      mkdir -p /app/web/dist && cp -a /ctx/web/dist/. /app/web/dist/; \
-    fi
+# web/dist may be empty (deploy/gateway.sh creates the folder); plain COPY works without BuildKit.
+COPY web/dist /app/web/dist
 
 VOLUME /data
 EXPOSE 8000
