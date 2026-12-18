@@ -8,8 +8,8 @@
 
 | # | Where | What disagrees | Resolution for the build |
 | --- | --- | --- | --- |
-| 1 | **Where secrets live.** 08 (phone app stores "the vault: passwords, long-lived keys, the card, personal details"; toolbox "never" stores them long-term), 07 ("Phone: vault, approvals"), 05 and 06 (vault separate from the bridge) **vs** 01, 02, 03 ("stored in the toolbox", "never leaves the toolbox") and 04 (vault on the VPS) | Phone vault vs toolbox vault | **Secrets live in the toolbox**, encrypted per user (section 2). The phone only approves. |
-| 2 | 08: the phone "releases the key" for every short-lived key **vs** 07: "read tools run at once… No phone" | If the phone holds the keys, every read call needs the phone online | Follows from #1: the toolbox holds the keys, so read tools never touch the phone. |
+| 1 | **Where secrets live.** 08 (phone app stores "the vault: passwords, long-lived keys, the card, personal details"; toolbox "never" stores them long-term), 07 ("Phone: vault, approvals"), 05 and 06 (vault separate from the bridge) **vs** 01, 02, 03 ("stored in the toolbox", "never leaves the toolbox") and 04 (vault on the VPS) | Phone vault vs toolbox vault | **Secrets live in the toolbox**, encrypted per user (section 2). The phone only approves. *Diagrams 05–08 already updated in commit 912583d.* |
+| 2 | 08: the phone "releases the key" for every short-lived key **vs** 07: "read tools run at once… No phone" | If the phone holds the keys, every read call needs the phone online | Follows from #1: the toolbox holds the keys, so read tools never touch the phone. *Fixed in 08 (912583d): the phone now only signs approvals with a device key.* |
 | 3 | 04: Grok passes handles (`addr:home`, `card:visa`) into a generic `checkout_fill` **vs** 05/09: generated per-app tools that take only business parameters and use the login inside | Two tool shapes | **Generated tools per app** (05/09). Credentials are never parameters. Handles are kept only for **choices the agent must make** (which address, which card, which traveller), so it picks `addr:home` without seeing the address. |
 | 4 | 04: `web_read` via a scraping API (Apify or Olostep) **vs** 09: tools talk to the site directly (hidden API, HTML, headless browser) | Who fetches pages | **Direct**, as in 09. A scraping API is an optional extra, not on the critical path. |
 | 5 | 02: the translator is "the hero" **vs** 04: no translator at all | What the demo shows | **The translator stays the hero** and the toolbox wraps it: capture → tools → vault → approval. |
@@ -19,7 +19,7 @@
 | 9 | Wallet: 02 "mentioned, not built" **vs** 04 v1 (wallet tools, testnet) **vs** 05 B6 ("inside the wallet budget: no question") | Build a wallet or not | **No wallet today.** Keep the **budget rule** (an act under the limit may skip approval) as a setting, off in the demo, so the approval is visible. |
 | 10 | 01 cites `docs.grok.com/grok-bot/overview` **vs** the Grok Bot pages read in 04 (`grok.com/guides/bot/...`) | Different source pages | Cite the pages read in 04. Nobody has yet tested Grok Bot connecting to a custom MCP server (open question 1 in 04). **D tests this first.** |
 
-Notes 05, 07 and 08 still show the vault on the phone. After this plan is agreed, someone updates those three diagrams (a one-line change in each).
+Contradictions 1 and 2 were also fixed in the diagrams by commit 912583d (05–08: vault in the toolbox, phone holds a device key that signs approvals, "vault on the phone" kept as a later option). The rest are resolved here only.
 
 ## 2. Decision: secrets in the toolbox, not on the phone
 
@@ -119,7 +119,7 @@ Each person works on their own branch (`a-core`, `b-vault-ui`, `c-translator`, `
 1. User sign-up and sign-in (email + password, session cookie). Use test accounts only today.
 2. Vault: envelope encryption (2), the `/api/vault` endpoints, handles + masks, `secret(handle, host, ticket)` for A's runner.
 3. Phone-first web UI (`/app`, installable as a PWA): **Vault** (add address, add Stripe test card, see logins), **Agents** (create token, copy the MCP URL, revoke), **Tickets** (live list with Approve/Reject and the summary), **Log**.
-4. Ticket updates: poll every 2 s (push notifications are a stretch).
+4. Ticket updates: poll every 2 s (push notifications are a stretch). The device key that signs approvals (08) is a stretch too: today the signed-in session approves, and the approval is bound to `args_hash`.
 5. The "what the agent saw vs what the site got" view for the demo's closing shot (log rows side by side).
 
 ### C · Translator and the ÖBB toolset
