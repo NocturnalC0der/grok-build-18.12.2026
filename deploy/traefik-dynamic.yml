@@ -1,0 +1,22 @@
+# Traefik v3 FILE provider — same route as the Docker labels in compose.yml.
+# Use this only when Traefik is not watching Docker. If both providers are on,
+# load only one of the two or the Host rule is registered twice.
+# No middlewares: Pangolin login must not sit in front of this host.
+# certResolver is not expanded from the environment. Match TRAEFIK_CERTRESOLVER
+# in deploy/.env (Pangolin's usual name is letsencrypt).
+# Traefik must share the Docker network with the compose service named toolbox.
+
+http:
+  routers:
+    toolbox:
+      rule: "Host(`toolbox.rolandvan.com`)"
+      entryPoints:
+        - websecure
+      service: toolbox
+      tls:
+        certResolver: letsencrypt
+  services:
+    toolbox:
+      loadBalancer:
+        servers:
+          - url: http://toolbox:8000
