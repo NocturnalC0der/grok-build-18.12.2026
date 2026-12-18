@@ -4,9 +4,18 @@ Routa lets any AI agent use your websites and services. You sign in once; each a
 over MCP or plain HTTP. The agent works with handles such as `card:visa` and never sees the real values, and anything
 that costs money waits in the web app until you approve it.
 
-Built at the Grok Build Hackathon Vienna, 18 December 2026, by Roland, Moritz, Adam and Bilal. We built it with Grok Build:
-Grok agents in the Grok Build CLI wrote parts of the backend. The demo agent is a Mazed voice agent, which calls Routa's HTTP
-actions to search ÖBB trains and asks for approval before booking.
+Built at the Grok Build Hackathon Vienna, 18 December 2026.
+
+## Built with
+
+- **Mazed: the voice assistant.** The demo agent is a Mazed voice agent. It calls Routa's HTTP actions to search ÖBB
+  trains and asks for approval in the web app before booking.
+- **Grok Build: one of the coding agents.** Grok agents in the Grok Build CLI wrote parts of the backend, working next to
+  Claude Code.
+
+## Contributors
+
+Roland, Moritz, Adam, Bilal and Grok Build.
 
 - **Website:** https://routa.rolandvan.com
 - **Server and web app:** https://toolbox.rolandvan.com (MCP at `/mcp`, HTTP actions at `/agent/tools/<tool>`)
