@@ -35,8 +35,9 @@ const passenger = () => [{
 
 async function station(name) {
   const list = await api("GET", "/api/hafas/v1/stations", null, { name, count: 10 });
-  if (!list.length) throw new Error("No station found for " + name);
-  const s = list[0];
+  const named = list.filter(x => x.name && x.number);
+  if (!named.length) throw new Error("No station found for " + name);
+  const s = named.find(x => x.name.toLowerCase() === name.toLowerCase()) || named[0];
   return { number: s.number, longitude: s.longitude, latitude: s.latitude, name: s.name, meta: s.meta || "" };
 }
 
