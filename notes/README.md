@@ -7,12 +7,11 @@ Our reasoning so far, from the morning of 18 Dec. The notes were written by Reed
 1. [01 · Instinct research](01-instinct-research.md): what Instinct does, how it stores credentials and payments, and when an agent truly needs the user's phone.
 2. [02 · Overall take](02-overall-take.md): the verdict, "tools, not screens", the scope for six hours, and a possible split.
 3. [03 · What changes compared with Instinct](03-what-changes-vs-instinct.md): how the translator works, what changes for the user, the shared-library angle, and who the customer is.
-4. [04 · Architecture design](04-architecture-design.md) (Roland): the Grok bridge, a cloud MCP server with ticket approval on the phone; what Grok supports, the requirements, and open questions, from Grok's official docs.
+4. [04 · Architecture design](04-architecture-design.md) (Roland): the Grok bridge v2, one Hetzner VPS, one MCP URL with OAuth per user, Grok sees only handles (`addr:home`, `card:visa`), a browser worker fills real values after phone approval, cards via a tokenization provider; plus a cherry-picked demo script.
 5. [05 · ÖBB walkthrough](05-walkthrough-oebb.drawio.png): teaching the toolbox ÖBB once by capture, then an agent buying a ticket through the tools.
 6. [06 · Gmail walkthrough](06-walkthrough-gmail.drawio.png): the official-API case. No capture, Google's permission screen, and an email trying to inject instructions.
 7. [07 · What generalises](07-what-generalises.drawio.png): the general two-phase flow, where things live, what's the same and different, and how it maps to the bridge design.
 8. [08 · The three parts](08-three-parts.drawio.png): the main agent (not ours), the toolbox in the cloud, and the phone app. Who operates each, when it's used, what it stores, and what flows between them.
-9. [09 · Architecture v2: user vault](09-architecture-v2.md) (Roland): one Hetzner VPS, one MCP URL with OAuth per user, Grok sees only handles (`addr:home`, `card:visa`), a browser worker fills real values after phone approval, cards via a tokenization provider; plus a cherry-picked demo script.
 
 The diagrams are PNGs with the draw.io diagram embedded. Open them in draw.io (app.diagrams.net or the desktop app) to edit.
 
