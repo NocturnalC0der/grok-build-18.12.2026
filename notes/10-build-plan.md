@@ -211,3 +211,41 @@ What we control: prepared test account and vault, a known route, a recorded fall
 - [ ] Who is A, B, C and D?
 - [ ] ÖBB or the demo shop as the main flow (decided by C's check at 14:30)?
 - [ ] Domain name for the toolbox's HTTPS URL?
+
+## 10. D1 findings (partial, 15:06)
+
+Evidence: `dummy-mcp/logs/requests.log`. The public URL is `https://carmelo-nonevil-unmaterially.ngrok-free.dev/mcp`. The server does not require a token. These lines are what that log shows. grok.com Grok Bot has not connected. CoreG reports Adam has no Grok Bot access. A teammate still has to add the connector.
+
+**Tried: local `grok` CLI, not Grok Bot.** CoreG reports the command `grok mcp add --transport http dummy <url>`. In the log, `grok-cli/2.0.21` sends no `Authorization` header.
+
+- It starts with `GET /mcp` → 400, then seven discovery GETs, all 404, about 40–110 ms apart, with no user-agent: `/.well-known/oauth-protected-resource/mcp`, `/mcp/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server/mcp`, `/.well-known/openid-configuration/mcp`, `/mcp/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`.
+- After the 404s it continues: `POST /mcp` `server/discover` 200 (3–4 ms), then `tools/list` 200 (about 2 ms). This sequence happens twice. No session id, no bearer.
+- The doctor’s reported protocol version is not in this log. CoreG says the doctor printed `2026-07-28`, one tool, handshake in 0.6 s. Our own curl earlier negotiated `2025-11-25`.
+
+**Tried: the process that called the tool, user-agent `Cursor/1.0.0`.** No OAuth discovery. No `Authorization` on any request, so token retention is untested.
+
+- 13:46:30Z: `initialize` 200, session absent, 9.5 ms. Then `notifications/initialized` 202 with a session, then the session ends. No tool call.
+- 13:47:00Z: `initialize` 200, session absent, 20.7 ms. Then `notifications/initialized` 202 with a session. Then `resources/list`, `tools/list`, `prompts/list`, all 200, 1–5 ms.
+- `tools/call` `hello` 200, session present, server time 2.8 ms. The gap after `prompts/list` is 3.4 s. That gap is before the call reaches the tool. One `hello` call only. CoreG reports the tool text was `Hello, grok`. The response body is not in the request log.
+- A `GET /mcp` on that session has logged duration 5.1 s.
+
+**Tried again from this Mac, 15:05–15:06.** LeadG ran the commands. The server was already in `~/.grok/config.toml` as `dummy`, with no token.
+
+- `grok mcp doctor dummy` printed: handshake OK, protocol `2026-07-28`, 1 tool, server started in 0.4 s. The log for that command is `grok-cli/2.0.21`: `GET /mcp` 400, the same seven discovery URLs all 404, then `server/discover` and `tools/list`, auth none, no session.
+- `grok mcp list-tools dummy` repeated that probe and listed `hello (name)`. Auth none.
+- `grok -p` ("call hello") came from user-agent `Cursor/1.0.0`, not `grok-cli`. Auth none. It opened a session, listed tools, then `tools/call hello` 200 in 3.6 ms. The gap after `tools/list` was 4.1 s. The process printed `Hello, world`. The server returns `Hello, {name}` and the default name is `world`. The arguments are not in the request log.
+- A second server entry with an `Authorization` header (added, used, then removed from `~/.grok/config.toml`) made `grok-cli/2.0.21` send `auth: bearer` on `server/discover` and `tools/list`, twice, about 0.5 s apart. Those two calls did not repeat the discovery GETs. The header value is not in the log.
+- A one-off client, user-agent `leadg-bearer/1`, sent a bearer on `initialize`, on `tools/list`, and on two `tools/call hello` calls in the same session. All 200. The second call still carried the bearer. Both calls returned `Hello, bearer`.
+
+**What this decides for the auth layer:** the local Grok CLI connects with no token. It also connects with a bearer header, and it sends that header again on the next call. It probes OAuth when no header is configured, and a 404 does not stop it. Build per-user bearer tokens. Do not block the 15:30 sync on OAuth.
+
+**Bearer function, checked 15:12.** LeadG ran `python3 auth/check.py` from the repo root. It printed `valid user_id=user-test`, `missing rejected`, `unknown rejected`, `pass`, and exited 0. A imports `from auth.resolve import resolve_token, TokenRejected`. `resolve_token(request)` returns the user id, or raises `TokenRejected` with reason `missing` or `unknown`. `issue_token(user_id)` is the local issuer until B's Agents screen exists. The check builds a temp database and fails if the raw token appears in that file. `auth/store.py` stores the SHA-256 hex digest. `auth/.gitignore` ignores `data/` and `*.sqlite`. No OAuth in `auth/`. The optional `store` argument does not change A's one-argument call. Default database path is `auth/data/tokens.sqlite`, overridable with `AUTH_TOKEN_DB`.
+
+**Shop toolset, checked 15:15.** LeadG ran `python3 toolsets/shop/check.py` from the repo root. It printed `shop_search Hoodie €12.90`, a `cart_` id with total €12.90, a `tkt_` id with `waiting`, and `pass`. Exit 0. Manifest: `toolsets/shop/toolset.json`. `shop_checkout` is class `act`, runner `browser`, handles `addr` and `card`, required args `cart`, `addr`, `card`. No card-number parameter. `checkout.py` does not call `ctx.secret` and does not charge. No Stripe secret in `shop/` or `toolsets/shop/`. The manifest has no `login` field. This shop has no site credential. There is no shop page yet.
+
+**Open, because grok.com has not connected:**
+
+- How Grok Bot’s connector form adds a server (the CLI command is `grok mcp add --transport http <name> <url>`, plus an optional `--header`).
+- Whether grok.com insists on OAuth instead of falling through a 404 the way the CLI does.
+- Whether grok.com stores a token after its own login. The CLI kept a header that was written into its config. That is not grok.com.
+- How long Grok Bot waits. Server time for `hello` was 2–4 ms. The 3–4 s gaps are the local model deciding to call, not a timeout.
