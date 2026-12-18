@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Deploy the toolbox to Roland's gateway VPS (Hetzner, Debian 13, Pangolin's Traefik). Run from the Mac, repo root:
+#   deploy/gateway.sh up       copy code, create deploy/.env once, add the Traefik route, build + start, check health
+#   deploy/gateway.sh status   container state, health, last log lines
+#   deploy/gateway.sh logs     follow the container log
+#   deploy/gateway.sh down     stop + remove container and data volume, remove the Traefik route (teardown)
+#
+# Traefik on gateway reads Pangolin's HTTP provider + one file provider (dynamic_config.yml), not Docker labels.
+# The route block is fenced by "# toolbox-begin" / "# toolbox-end" so `down` removes exactly it.
+# Tokens: generated ON the server the first time and printed once in YOUR terminal. Nothing secret is in git.
+set -euo pipefail
+
+HOST="${TOOLBOX_SSH_HOST:-gateway}"
+REMOTE_DIR="${TOOLBOX_REMOTE_DIR:-toolbox}"                 # relative to the remote home
+DOMAIN="${TOOLBOX_DOMAIN:-toolbox.rolandvan.com}"
+DYN="/opt/pangolin/config/traefik/dynamic_config.yml"
+CMD="${1:-}"
+cd "$(dirname "$0")/.."
+
+compose() { ssh "$HOST" "cd $REMOTE_DIR && docker compose -f deploy/compose.yml --env-file deploy/.env $*"; }
+
+health() {
+  for i in $(seq 1 30); do
+    if out=$(curl -fsS --max-time 5 "https://$DOMAIN/health" 2>/dev/null); then
+      echo "health OK: $out"; return 0
+    fi
+    sleep 4
+  done
+  echo "health check FAILED for https://$DOMAIN/health"; return 1
+}
+
+case "$CMD" in
+up)
+  echo "== 1/5 copy code to $HOST:~/$REMOTE_DIR"
+  rsync -az --delete \
+    --exclude '.git' --exclude '.venv' --exclude '__pycache__' --exclude '.pytest_cache' \
+    --exclude 'backend/data' --exclude 'deploy/.env' --exclude 'node_modules' --exclude '*.egg-info' \
+    ./backend ./deploy "$HOST:$REMOTE_DIR/"
+  if [ -d web/dist ]; then rsync -az --delete web/dist/ "$HOST:$REMOTE_DIR/web/dist/"; fi
+
+  echo "== 2/5 deploy/.env (created once, tokens printed once)"
+  ssh "$HOST" "cd $REMOTE_DIR && if [ ! -f deploy/.env ]; then
+      A=\$(openssl rand -hex 24); U=\$(openssl rand -hex 24)
+      umask 077
+      { echo TOOLBOX_PUBLIC_URL=https://$DOMAIN
+        echo TOOLBOX_TOKENS=\$A:demo
+        echo TOOLBOX_UI_TOKEN=\$U
+        echo TOOLBOX_TICKET_TTL_S=600
+        echo TOOLBOX_BROWSER=1
+        echo TRAEFIK_NETWORK=pangolin
+        echo TRAEFIK_CERTRESOLVER=letsencrypt; } > deploy/.env
+      echo '   created deploy/.env on the server. Save these now (shown once):'
+      echo \"   agent token (MCP, user demo): \$A\"
+      echo \"   phone/API token:              \$U\"
+    else echo '   deploy/.env exists, kept'; fi"
+
+  echo "== 3/5 Traefik route for $DOMAIN"
+  ssh "$HOST" "python3 - '$DYN' '$DOMAIN'" <<'PY'
+import shutil, sys, time
+path, domain = sys.argv[1], sys.argv[2]
+text = open(path).read()
+if "# toolbox-begin" in text:
+    print("   route already present, kept"); sys.exit(0)
+shutil.copy2(path, f"{path}.bak-toolbox-{time.strftime('%Y%m%d-%H%M%S')}")
+router = f"""    # toolbox-begin router (hackathon 2026-12-18; remove with deploy/gateway.sh down)
+    toolbox-router:
+      rule: "Host(`{domain}`)"
+      service: toolbox-service
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+    # toolbox-end router
+"""
+service = """    # toolbox-begin service
+    toolbox-service:
+      loadBalancer:
+        servers:
+          - url: "http://toolbox:8000"
+    # toolbox-end service
+"""
+lines = text.splitlines(keepends=True)
+out = []
+for line in lines:
+    out.append(line)
+    if line.rstrip("\n") == "  routers:":
+        out.append(router)
+    elif line.rstrip("\n") == "  services:":
+        out.append(service)
+new = "".join(out)
+if new.count("# toolbox-begin") != 2:
+    sys.exit("   could not find '  routers:' and '  services:' in the file; nothing changed")
+open(path, "w").write(new)
+print("   route added (backup saved next to the file)")
+PY
+
+  echo "== 4/5 build + start (first build downloads Python + Chromium, a few minutes)"
+  compose up -d --build
+
+  echo "== 5/5 health"
+  health
+  echo "MCP URL for agents: https://$DOMAIN/mcp   (header: Authorization: Bearer <agent token>)"
+  ;;
+
+status)
+  compose ps
+  curl -fsS --max-time 5 "https://$DOMAIN/health" && echo || echo "health: not reachable"
+  compose logs --tail 20
+  ;;
+
+logs)
+  compose logs -f --tail 50
+  ;;
+
+down)
+  echo "== stop + remove container and data volume"
+  compose down -v || true
+  echo "== remove Traefik route"
+  ssh "$HOST" "python3 - '$DYN'" <<'PY'
+import re, shutil, sys, time
+path = sys.argv[1]
+text = open(path).read()
+if "# toolbox-begin" not in text:
+    print("   no toolbox route found"); sys.exit(0)
+shutil.copy2(path, f"{path}.bak-before-toolbox-down-{time.strftime('%Y%m%d-%H%M%S')}")
+text = re.sub(r"    # toolbox-begin.*?    # toolbox-end[^\n]*\n", "", text, flags=re.S)
+open(path, "w").write(text)
+print("   route removed")
+PY
+  echo "Code and deploy/.env stay in ~/$REMOTE_DIR on $HOST; remove with: ssh $HOST rm -rf $REMOTE_DIR"
+  ;;
+
+*)
+  sed -n 2,8p "$0"; exit 1
+  ;;
+esac
