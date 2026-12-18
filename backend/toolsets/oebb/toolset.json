@@ -1,0 +1,36 @@
+{
+  "app": "oebb",
+  "host": "shop.oebbtickets.at",
+  "login": null,
+  "tools": [
+    {
+      "name": "oebb_search_connections",
+      "description": "Search ÖBB trains: departure, arrival, trains and price. Station names like 'Wien Hbf', 'Salzburg Hbf'; datetime is local Vienna time like 2026-12-19T09:00.",
+      "class": "read",
+      "runner": "python",
+      "script": "search_connections.py",
+      "input_schema": {"type": "object", "required": ["from", "to", "datetime"], "properties": {
+        "from": {"type": "string", "description": "Station name, e.g. Wien Hbf"},
+        "to": {"type": "string", "description": "Station name, e.g. Salzburg Hbf"},
+        "datetime": {"type": "string", "description": "Local departure time, e.g. 2026-12-19T09:00"}}}
+    },
+    {
+      "name": "oebb_select_fare",
+      "description": "List the fares and classes for one connection_id from oebb_search_connections.",
+      "class": "read",
+      "runner": "python",
+      "script": "select_fare.py",
+      "input_schema": {"type": "object", "required": ["connection_id"], "properties": {"connection_id": {"type": "string"}}}
+    },
+    {
+      "name": "oebb_prepare_checkout",
+      "description": "Put the chosen ÖBB ticket in the cart for the user. Needs the user's approval in the web app. Never pays: the user finishes payment on ÖBB's own page.",
+      "class": "act",
+      "runner": "python",
+      "script": "prepare_checkout.py",
+      "input_schema": {"type": "object", "required": ["connection_id", "offer_id"], "properties": {
+        "connection_id": {"type": "string"}, "offer_id": {"type": "string"},
+        "summary": {"type": "string", "description": "Short human description for the approval page, e.g. '09:28 RJX 562 Wien to Salzburg, 69.40 euros'"}}}
+    }
+  ]
+}

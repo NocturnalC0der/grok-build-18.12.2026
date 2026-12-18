@@ -71,6 +71,11 @@ class ToolContext:
             raise RuntimeError("soup is only available for the html runner")
         return BeautifulSoup(html, "html.parser")
 
+    async def extension(self, tool: str, args: dict) -> dict:
+        """Run a job in the user's own browser tab through the Chrome extension (toolbox.tab_bridge)."""
+        from ..tab_bridge import bridge
+        return await bridge.call_tool(tool, args)
+
     async def page(self) -> Any:
         if not self._runner.browser_enabled:
             raise RuntimeError("browser runner is disabled")

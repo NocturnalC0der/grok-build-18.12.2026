@@ -53,6 +53,8 @@ def create_app() -> FastAPI:
         return {"ok": True, "tools": len(registry.tools_for("demo"))}
 
     app.include_router(build_api_router(gate, vault, config.UI_TOKEN))
+    from .tab_bridge import router as tab_router          # ÖBB Chrome extension (branch C)
+    app.include_router(tab_router)
 
     @app.middleware("http")
     async def mcp_no_slash(request, call_next):
