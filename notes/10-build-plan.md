@@ -119,12 +119,12 @@ Example: `backend/toolsets/echo/echo_pay.py`. The gate scrubs every vault value 
   `backend/toolbox/vault_stub.py` until B's real vault replaces it (same interface, `contracts.Vault`).
 - **New toolset (for C and D):** add `backend/toolsets/<app>/toolset.json` + one script per tool (4.1, 4.2). The registry loads
   every folder at start. Redeploy: `deploy/gateway.sh up` from Roland's Mac.
-- **Agent auth (wired 15:55):** D's digest store (`backend/auth/`) is live. Issue a token for a user on the server:
+- **Agent auth (wired 15:35):** D's digest store (`backend/auth/`) is live. Issue a token for a user on the server:
   `ssh gateway docker exec toolbox-toolbox-1 python -m toolbox.tokens issue <user_id>` (printed once; revoke with `revoke <token>`).
   The env token from `deploy/.env` still works for user `demo`.
-- **Shop toolset (wired 15:55):** `backend/toolsets/shop/` (moved from the repo root). `shop_checkout` now runs only after the phone
+- **Shop toolset (wired 15:35):** `backend/toolsets/shop/` (moved from the repo root). `shop_checkout` now runs only after the phone
   approves: it resolves `addr:`/`card:` inside the toolbox and places a demo order (no real charge). D's checks now run from `backend/`.
-- **Smoke test:** `python -m toolbox.smoke` (17 steps over MCP). Live on gateway 15:55: 17/17.
+- **Smoke test:** `python -m toolbox.smoke` (17 steps over MCP). Live on gateway 15:35: 17/17.
 - **Code map:** `backend/README.md`. 22 tests: `cd backend && python -m pytest`.
 
 ## 5. Who builds what
