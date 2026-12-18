@@ -1,0 +1,51 @@
+{
+  "app": "shop",
+  "host": "shop.local",
+  "tools": [
+    {
+      "name": "shop_search",
+      "description": "Search the shop. The catalog has one hoodie at €12.90.",
+      "class": "read",
+      "runner": "http",
+      "script": "search.py",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string"}
+        }
+      }
+    },
+    {
+      "name": "shop_add_to_cart",
+      "description": "Add a catalog product to a new cart. Returns the cart id and the total.",
+      "class": "read",
+      "runner": "http",
+      "script": "add_to_cart.py",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_id": {"type": "string"},
+          "qty": {"type": "integer"}
+        },
+        "required": ["product_id"]
+      }
+    },
+    {
+      "name": "shop_checkout",
+      "description": "Ask the phone to approve paying for a cart. Pass address and card handles from vault_list. Never a card number or a password.",
+      "class": "act",
+      "runner": "browser",
+      "script": "checkout.py",
+      "handles": ["addr", "card"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "cart": {"type": "string", "description": "cart id from shop_add_to_cart"},
+          "addr": {"type": "string", "description": "an address handle, such as addr:home"},
+          "card": {"type": "string", "description": "a card handle, such as card:visa"}
+        },
+        "required": ["cart", "addr", "card"]
+      }
+    }
+  ]
+}
