@@ -1,0 +1,39 @@
+{
+  "app": "echo",
+  "host": "example.org",
+  "login": null,
+  "tools": [
+    {
+      "name": "echo_read",
+      "description": "Echo back a message (read tool, runs at once). For testing the toolbox.",
+      "class": "read",
+      "runner": "python",
+      "script": "echo_read.py",
+      "input_schema": {"type": "object", "properties": {"message": {"type": "string"}}, "required": ["message"]}
+    },
+    {
+      "name": "echo_pay",
+      "description": "Pretend to pay an amount with a card handle (act tool, needs approval on the phone). For testing.",
+      "class": "act",
+      "runner": "python",
+      "script": "echo_pay.py",
+      "handles": ["card"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "amount_eur": {"type": "number"},
+          "card": {"type": "string", "description": "a card handle from vault_list, e.g. card:visa"}
+        },
+        "required": ["amount_eur", "card"]
+      }
+    },
+    {
+      "name": "echo_delete_everything",
+      "description": "Never allowed. For testing the 'never' rule.",
+      "class": "never",
+      "runner": "python",
+      "script": "echo_read.py",
+      "input_schema": {"type": "object", "properties": {}}
+    }
+  ]
+}
