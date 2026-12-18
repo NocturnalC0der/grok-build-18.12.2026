@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Toolbox: your agent uses your accounts, you approve the spending</title>
+<meta name="description" content="Agent Toolbox gives any AI agent one sign-in and one endpoint for your accounts. The agent works with handles like card:visa, and anything that costs money waits for your approval.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1015">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/barlow-600.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="wordmark" href="#main" aria-label="Agent Toolbox, back to top">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/></svg>
+      Agent Toolbox
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#oebb">ÖBB run</a>
+      <a href="#log">The log</a>
+      <a href="#app">Web app</a>
+      <a href="#built">Built with</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Your AI agent can use your accounts without ever seeing your card.</h1>
+      <p class="lede">Agent Toolbox gives any agent one sign-in and one endpoint. The agent works with handles like <code class="h-agent">card:visa</code>, and anything that costs money waits on your phone until you tap Approve.</p>
+      <div class="cta">
+        <a class="btn btn-light" href="https://github.com/NocturnalC0der/grok-build-18.12.2026">Read the code on GitHub</a>
+        <a class="link-arrow" href="#oebb">Follow the ÖBB test run</a>
+      </div>
+    </div>
+
+    <figure class="hero-demo">
+      <div class="phone" aria-label="Tickets screen of the Agent Toolbox web app">
+        <div class="phone-bar">
+          <strong>Tickets <span class="count" id="ticket-count">(1)</span></strong>
+          <span>demo@toolbox.local</span>
+        </div>
+        <article class="ticket" id="ticket" data-state="waiting">
+          <div class="ticket-head">
+            <span class="badge" id="ticket-badge">waiting</span>
+            <span class="time">today</span>
+          </div>
+          <h2 class="ticket-title">ÖBB: prepare checkout</h2>
+          <dl class="facts">
+            <div><dt>train</dt><dd>09:28 RJX 562</dd></div>
+            <div><dt>route</dt><dd>Wien Hbf to Salzburg Hbf</dd></div>
+            <div><dt>fare</dt><dd>69.40 euros</dd></div>
+            <div><dt>passenger</dt><dd>Max Mustermann</dd></div>
+            <div><dt>connection_id</dt><dd class="muted">from the search result</dd></div>
+            <div><dt>offer_id</dt><dd class="muted">from the fare step</dd></div>
+          </dl>
+          <div class="actions" id="ticket-actions">
+            <button type="button" class="btn btn-approve" data-decide="approved">Approve</button>
+            <button type="button" class="btn btn-reject" data-decide="rejected">Reject</button>
+          </div>
+          <div class="outcome" id="ticket-outcome" hidden>
+            <p id="outcome-text"></p>
+            <button type="button" class="reset" id="ticket-reset">Show the ticket again</button>
+          </div>
+        </article>
+        <p class="phone-foot">Agents wait here before they buy or book anything.</p>
+      </div>
+      <figcaption>The ticket from today's ÖBB test, rebuilt from the web app. The buttons work on this page and send nothing.</figcaption>
+      <p class="sr-only" aria-live="polite" id="ticket-live"></p>
+    </figure>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title" class="section-title">How a request moves</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-n" aria-hidden="true">1</span>
+          <h3>The agent asks</h3>
+          <p>It calls a tool over MCP or plain HTTP with its own bearer token. Where a card or an address belongs, it passes a handle.</p>
+          <pre class="snip"><code>shop_checkout(
+  cart="cart_1",
+  addr="addr:home",
+  card="card:visa")</code></pre>
+        </li>
+        <li>
+          <span class="step-n" aria-hidden="true">2</span>
+          <h3>You approve</h3>
+          <p>A tool that spends money opens a ticket in the web app, and the call waits. The approval covers a hash of the exact arguments, so if the agent changes the request afterwards, the toolbox refuses it.</p>
+          <div class="snip mini-ticket" aria-hidden="true">
+            <div class="mini-head"><span class="badge">waiting</span><span>Shop: checkout</span></div>
+            <div class="mini-actions"><span class="mini-btn mini-approve">Approve</span><span class="mini-btn">Reject</span></div>
+          </div>
+        </li>
+        <li>
+          <span class="step-n" aria-hidden="true">3</span>
+          <h3>The site gets the value</h3>
+          <p>After approval the toolbox decrypts the real value from its AES-GCM vault and fills it in itself. The agent gets the result back with a short sentence to say aloud.</p>
+          <pre class="snip"><code><span class="c-agent">agent sees</span>  card:visa
+<span class="c-site">site gets</span>   the real card number</code></pre>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap oebb" id="oebb" aria-labelledby="oebb-title">
+    <div class="oebb-side">
+    <div class="oebb-intro">
+      <h2 id="oebb-title" class="section-title">Vienna to Salzburg, tested live today</h2>
+      <p>A voice agent on Mazed asked for a train. Every value in this walk-through comes from that run.</p>
+    </div>
+    <aside class="why" aria-labelledby="why-title">
+      <h3 id="why-title">Why the ÖBB tools run in your browser</h3>
+      <p>ÖBB's site is behind Cloudflare bot protection and blocks requests from servers. So the ÖBB tools run in your own Chrome, in your own ÖBB tab, through the Agent Toolbox extension. We respect the bot protection and do not try to get around it.</p>
+    </aside>
+    </div>
+
+    <ol class="run">
+      <li>
+        <p class="who">You, to the voice agent</p>
+        <blockquote class="said">“Train from Vienna to Salzburg tomorrow around nine.”</blockquote>
+      </li>
+      <li>
+        <p class="who">Agent calls <code class="h-agent">oebb_search_connections</code></p>
+        <div class="table-wrap">
+          <table class="trains">
+            <caption class="sr-only">Trains ÖBB returned</caption>
+            <thead><tr><th scope="col">Departs</th><th scope="col">Train</th><th scope="col">Arrives</th><th scope="col" class="num">Fare</th></tr></thead>
+            <tbody>
+              <tr><td>09:13</td><td>ICE 1216</td><td>12:00</td><td class="num">69.40 €</td></tr>
+              <tr class="picked"><td>09:28</td><td>RJX 562<span class="pick-tag">picked</span></td><td>11:53</td><td class="num">69.40 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Real ÖBB trains, back in about 9 seconds.</p>
+      </li>
+      <li>
+        <p class="who">Agent calls <code class="h-agent">oebb_select_fare</code> for RJX 562</p>
+        <p class="say"><span class="say-label">say</span>I have the fares for that train.</p>
+      </li>
+      <li>
+        <p class="who">Agent calls <code class="h-agent">oebb_prepare_checkout</code></p>
+        <p>This tool spends money, so the call stops and a ticket appears in the web app. It is the ticket <a href="#ticket">at the top of this page</a>.</p>
+      </li>
+      <li class="you-step">
+        <p class="who who-you">You tap Approve</p>
+        <p>The Agent Toolbox extension puts the ticket into the ÖBB cart in your own ÖBB tab.</p>
+        <p class="say"><span class="say-label">say</span>It's in your ÖBB cart for Max Mustermann, 69 euros 40. You pay on ÖBB's page.</p>
+      </li>
+      <li>
+        <p class="who who-you">You pay on oebb.at</p>
+        <p>Payment happens on ÖBB's own page. The agent never pays.</p>
+      </li>
+    </ol>
+
+  </section>
+
+  <section class="band" id="log" aria-labelledby="log-title">
+    <div class="wrap log-grid">
+      <div class="log-copy">
+        <h2 id="log-title" class="section-title">What the agent sees, and what the site gets</h2>
+        <p>Every call lands in the log. This entry is a checkout in our demo shop, shown the way the web app shows it.</p>
+        <dl class="rules">
+          <div><dt>Handles and masks</dt><dd>The agent gets <code class="h-agent">card:visa</code> and <code>Visa •••• 4242</code>. The card number stays in the vault, encrypted with AES-GCM.</dd></div>
+          <div><dt>“Never” tools</dt><dd>Some tools are marked never. The agent does not see them, and a call to one is refused.</dd></div>
+          <div><dt>One token per agent</dt><dd>You create a bearer token for each agent in the web app and revoke it there.</dd></div>
+        </dl>
+      </div>
+
+      <figure class="log-entry" aria-labelledby="log-cap">
+        <div class="log-head">
+          <span class="badge badge-done">done</span>
+          <span class="time">shop checkout</span>
+        </div>
+        <div class="compare">
+          <div class="side side-agent">
+            <h3>Agent sent</h3>
+<pre><code>{
+  "cart": "cart_1",
+  "addr": "addr:home",
+  "card": "card:visa"
+}</code></pre>
+          </div>
+          <div class="side side-site">
+            <h3>Site received</h3>
+<pre><code>{
+  "cart": "cart_1",
+  "addr": "Home",
+  "card": "Visa •••• 4242"
+}</code></pre>
+          </div>
+        </div>
+        <figcaption id="log-cap">The web app masks both sides, so the full card number never shows up in it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap shots" id="app" aria-labelledby="shots-title">
+    <h2 id="shots-title" class="section-title">The web app, as it ran today</h2>
+    <p class="shots-intro">Screenshots from the live web app on a phone, taken during a test run to Krems an der Donau.</p>
+    <ul class="shot-row" tabindex="0" aria-label="Screenshots of the web app">
+      <li><figure><img src="assets/shots/vault.jpg" width="800" height="644" loading="lazy" alt="Vault screen: the Home address listed as addr:home and the card as Visa •••• 4242"><figcaption>Vault: the agent gets names like addr:home and masks like Visa •••• 4242.</figcaption></figure></li>
+      <li><figure><img src="assets/shots/log-approval-waiting.jpg" width="800" height="644" loading="lazy" alt="Log entry, waiting: oebb prepare checkout for a train to Krems at 04:22 tomorrow, 23.50 EUR, with Agent sent and Site received side by side"><figcaption>Log: an ÖBB checkout waiting for approval, with Agent sent and Site received side by side.</figcaption></figure></li>
+      <li><figure><img src="assets/shots/tickets-recent.jpg" width="800" height="644" loading="lazy" alt="Tickets screen, Recent list: two ÖBB prepare checkout tickets and one Shop checkout ticket, all done"><figcaption>Tickets: approved ÖBB and shop checkouts.</figcaption></figure></li>
+      <li><figure><img src="assets/shots/log-search-krems.jpg" width="800" height="644" loading="lazy" alt="Log entries: oebb search connections from Wien Hbf to Krems an der Donau, 5 trains found"><figcaption>Log: ÖBB searches, Wien Hbf to Krems an der Donau, 5 trains each.</figcaption></figure></li>
+    </ul>
+  </section>
+
+  <section class="wrap built" id="built" aria-labelledby="built-title">
+    <h2 id="built-title" class="section-title">Built at Grok Build Vienna</h2>
+
+    <div class="built-grid">
+      <div>
+        <h3 class="sub">Hackathon tools</h3>
+        <dl class="tools">
+          <div>
+            <dt>Grok and the Grok Build CLI</dt>
+            <dd>Grok agents built parts of the backend, with Claude orchestrating them.</dd>
+            <dd class="status status-done">Used</dd>
+          </div>
+          <div>
+            <dt>Mazed</dt>
+            <dd>Multimodal voice and video agent platform. It is our demo agent; we built the plain-HTTP agent API with spoken “say” lines for it.</dd>
+            <dd class="status status-done">Demo agent</dd>
+          </div>
+          <div>
+            <dt>Grok Bot</dt>
+            <dd>Connects to MCP servers, so it can use the toolbox endpoint below.</dd>
+            <dd class="status status-next">Next step</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div>
+        <h3 class="sub">Connect an agent</h3>
+<pre class="connect"><code><span class="k">MCP</span>   https://toolbox.rolandvan.com/mcp
+<span class="k">HTTP</span>  POST /agent/tools/&lt;tool&gt;
+<span class="k">Auth</span>  Authorization: Bearer &lt;agent token&gt;</code></pre>
+        <h3 class="sub">Stack</h3>
+        <p class="stack">Python and FastAPI for the toolbox, the official MCP Python SDK over Streamable HTTP, a React web app, a Chrome extension (Manifest V3), SQLite, a Playwright runner, and Docker on a VPS behind Traefik.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Agent Toolbox, built on 18 December 2026 at the Grok Build Hackathon in Vienna by Roland, Moritz, Adam and Bilal.</p>
+    <a class="btn btn-light" href="https://github.com/NocturnalC0der/grok-build-18.12.2026">GitHub repository</a>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
