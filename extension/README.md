@@ -7,7 +7,7 @@ so the tools run where the user already is: their real browser, with them presen
 1. Chrome → `chrome://extensions` → turn on **Developer mode**.
 2. **Load unpacked** → pick this folder.
 3. Click the extension icon → paste the toolbox URL and token → Save.
-4. Open https://shop.oebbtickets.at in a tab and keep it open.
+4. Keep Chrome open. If no ÖBB tab is open, the extension opens one in the background.
 
 ## Contract with the toolbox
 - `GET {url}/tab/next` → `204` or `{"id","tool","args"}`

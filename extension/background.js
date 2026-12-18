@@ -7,7 +7,18 @@ async function cfg() { return chrome.storage.local.get(["url", "tok"]); }
 
 async function obbTab() {
   const tabs = await chrome.tabs.query({ url: "https://shop.oebbtickets.at/*" });
-  return tabs[0];
+  if (tabs[0]) return tabs[0];
+  // No ÖBB tab open: open one in the background and wait until it has loaded.
+  const tab = await chrome.tabs.create({ url: "https://shop.oebbtickets.at/", active: false });
+  await new Promise(resolve => {
+    const done = (id, info) => {
+      if (id === tab.id && info.status === "complete") { chrome.tabs.onUpdated.removeListener(done); resolve(); }
+    };
+    chrome.tabs.onUpdated.addListener(done);
+    setTimeout(resolve, 20000);
+  });
+  await new Promise(r => setTimeout(r, 2000)); // let the page and our script start
+  return tab;
 }
 
 async function poll() {
@@ -23,7 +34,7 @@ async function poll() {
   let reply;
   const tab = await obbTab();
   if (!tab) {
-    reply = { id: job.id, ok: false, error: "No ÖBB tab is open. Open shop.oebbtickets.at in Chrome." };
+    reply = { id: job.id, ok: false, error: "Could not open an ÖBB tab." };
   } else {
     try {
       const res = await chrome.tabs.sendMessage(tab.id, { tool: job.tool, args: job.args || {} });
