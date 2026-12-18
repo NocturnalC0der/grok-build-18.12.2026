@@ -9,10 +9,45 @@
       "class": "read",
       "runner": "python",
       "script": "search_connections.py",
-      "input_schema": {"type": "object", "required": ["from", "to", "datetime"], "properties": {
-        "from": {"type": "string", "description": "Station name, e.g. Wien Hbf"},
-        "to": {"type": "string", "description": "Station name, e.g. Salzburg Hbf"},
-        "datetime": {"type": "string", "description": "Local departure time, e.g. 2026-12-19T09:00"}}}
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "datetime"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Station name, e.g. Wien Hbf"
+          },
+          "to": {
+            "type": "string",
+            "description": "Station name, e.g. Salzburg Hbf"
+          },
+          "datetime": {
+            "type": "string",
+            "description": "Local departure time, e.g. 2026-12-19T09:00"
+          },
+          "passengers": {
+            "type": "object",
+            "description": "Who travels. Default 1 adult. Example {\"adults\": 2, \"children_ages\": [7]}",
+            "properties": {
+              "adults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "children_ages": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "name": "oebb_select_fare",
@@ -20,17 +55,85 @@
       "class": "read",
       "runner": "python",
       "script": "select_fare.py",
-      "input_schema": {"type": "object", "required": ["connection_id"], "properties": {"connection_id": {"type": "string"}}}
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "connection_id"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": "string"
+          },
+          "passengers": {
+            "type": "object",
+            "description": "Who travels. Default 1 adult. Example {\"adults\": 2, \"children_ages\": [7]}",
+            "properties": {
+              "adults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "children_ages": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "name": "oebb_prepare_checkout",
-      "description": "Put the chosen ÖBB ticket in the cart for the user. Needs the user's approval in the web app. Never pays: the user finishes payment on ÖBB's own page.",
+      "description": "Put the chosen ÖBB ticket into the ÖBB cart for the user. Needs the user's approval in the web app. Never pays: the user finishes payment on ÖBB's own page. Use the same passengers as in the search.",
       "class": "act",
       "runner": "python",
       "script": "prepare_checkout.py",
-      "input_schema": {"type": "object", "required": ["connection_id", "offer_id"], "properties": {
-        "connection_id": {"type": "string"}, "offer_id": {"type": "string"},
-        "summary": {"type": "string", "description": "Short human description for the approval page, e.g. '09:28 RJX 562 Wien to Salzburg, 69.40 euros'"}}}
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "connection_id",
+          "offer_id"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Short human description for the approval page, e.g. '09:28 RJX 562 Wien to Salzburg, 69.40 euros'"
+          },
+          "passengers": {
+            "type": "object",
+            "description": "Who travels. Default 1 adult. Example {\"adults\": 2, \"children_ages\": [7]}",
+            "properties": {
+              "adults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "children_ages": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Passenger first name (demo default Max)"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Passenger last name (demo default Mustermann)"
+          }
+        }
+      }
     }
   ]
 }

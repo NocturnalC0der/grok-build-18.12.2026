@@ -28,12 +28,15 @@ You need an **agent token**: sign in at https://toolbox.rolandvan.com (demo@tool
 Expected after about 10 s: `done | Trains from Wien Hbf ... to Salzburg Hbf: 09:13 ICE 1216, arriving 12:00, 69 euros 40; ...`
 If it says the extension did not answer: Chrome closed, wrong token, or another laptop's extension took the job.
 
-## Tools the agent can call (live-tested 18 Dec 16:52)
+## Tools the agent can call (search live-tested 18 Dec 16:52; cart step from branch C, 17:15)
 | Tool | What | Body |
 |---|---|---|
-| `oebb_search_connections` | trains + prices | `{"from":"Wien Hbf","to":"Salzburg Hbf","datetime":"2026-12-19T09:00"}` |
+| `oebb_search_connections` | trains + prices | `{"from":"Wien Hbf","to":"Salzburg Hbf","datetime":"2026-12-19T09:00","passengers":{"adults":2}}` |
 | `oebb_select_fare` | fares for one train | `{"connection_id":"<from the search>"}` |
-| `oebb_prepare_checkout` | needs approval in the web app; never pays, cart not filled yet | `{"connection_id":"…","offer_id":"…","summary":"09:28 RJX 562, 69.40 euros"}` |
+| `oebb_prepare_checkout` | after approval in the web app: puts the ticket in the ÖBB cart of this Chrome. Never pays | `{"connection_id":"…","offer_id":"…","passengers":{"adults":2},"first_name":"Max","last_name":"Mustermann"}` |
+
+`passengers` is optional (default 1 adult). `children_ages` (e.g. `[7]`) is sent as ÖBB type CHILD; not confirmed by ÖBB yet.
+After the cart step, open the cart on the ÖBB tab (cart icon) to see the ticket and pay yourself.
 
 HTTP: `POST https://toolbox.rolandvan.com/agent/tools/<tool>` with header `Authorization: Bearer <agent token>`
 (see `notes/11-mazed-api.md`).
