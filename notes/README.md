@@ -13,6 +13,7 @@ Our reasoning so far, from the morning of 18 Dec. The notes were written by Reed
 7. [07 · What generalises](07-what-generalises.drawio.png): the general two-phase flow, where things live, what's the same and different, and how it maps to the bridge design.
 8. [08 · The three parts](08-three-parts.drawio.png): the main agent (not ours), the toolbox in the cloud, and the phone app. Who operates each, when it's used, what it stores, and what flows between them.
 9. [09 · How tools talk to a site](09-how-tools-talk-to-a-site.md): the three ways a generated tool reaches a site without a model watching (hidden API, plain HTML, headless browser), and a two-minute check for which one a site needs.
+10. [10 · Build plan and implementation](10-build-plan.md) (Roland): the contradictions in 01–09 and how they're resolved (secrets in the toolbox, not the phone), the architecture for today, the contracts, the work split for A, B, C and D, the demo video, the timeline and the fallbacks.
 
 The diagrams are PNGs with the draw.io diagram embedded. Open them in draw.io (app.diagrams.net or the desktop app) to edit.
 
