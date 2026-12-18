@@ -46,6 +46,7 @@ def run(args, ctx):
             "currency": cart["currency"],
             "ship_to": ship_to,                       # the gate turns this into [redacted]
             "paid_with": f"card ending {card_number[-4:]}",
+            "say": f"Your {name.lower()} is ordered, {cart['total'].replace('.', ' euros ')}, going to your saved address.",
         },
         "summary": f"Shop · order {order_id} · {name} · €{cart['total']}",
     }

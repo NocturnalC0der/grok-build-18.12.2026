@@ -342,12 +342,17 @@ def _say_for(payload: dict[str, Any]) -> str:
             return f"Done. {core}"
         return core
     if status == "waiting" or status == "approved":
-        summary = payload.get("summary_for_phone") or payload.get("summary") or ""
-        return _fit(
-            "I've sent that to your approval page:",
-            _speakable(str(summary)),
-            "Tell me when you've approved it.",
-        )
+        summary = str(payload.get("summary_for_phone") or payload.get("summary") or "")
+        parts = [p.strip() for p in summary.split("·")]
+        tool = parts[1] if len(parts) > 1 else ""
+        words = tool.split("_")
+        if words and words[0] in ("oebb", "shop", "echo"):
+            app = {"oebb": "ÖBB", "shop": "shop", "echo": "test"}[words[0]]
+            words = words[1:]
+            action = f"the {app} {' '.join(words)}".strip()
+        else:
+            action = "that"
+        return f"I've sent {action} to your approval page. Tell me when you've approved it."
     if status == "rejected":
         return "You rejected that, so I didn't do it."
     if status == "expired":

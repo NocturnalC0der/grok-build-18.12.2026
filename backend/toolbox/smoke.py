@@ -99,6 +99,34 @@ async def main() -> int:
             never = text(await s.call_tool("echo_delete_everything", {}))
             check("never-tool refused when called by name", never.get("status") == "refused")
 
+    # ---- the same flow over the plain HTTP agent API (what a Mazed "API call" action uses)
+    async with httpx.AsyncClient(base_url=URL, timeout=60, headers={"Authorization": f"Bearer {AGENT}"}) as api:
+        r = await api.get("/agent/tools")
+        check("http: GET /agent/tools", r.status_code == 200 and "say" in r.json(), f"{len(r.json().get('tools', []))} tools")
+        r = await api.post("/agent/tools/shop_search", json={"query": "hoodie"})
+        check("http: shop_search say", r.status_code == 200 and "euros" in r.json().get("say", ""), r.json().get("say", ""))
+        seen_by_agent.append(r.text)
+        cart = (await api.post("/agent/tools/shop_add_to_cart", json={"product_id": "hoodie"})).json()
+        seen_by_agent.append(json.dumps(cart))
+        r = await api.post("/agent/tools/shop_checkout?wait=1",
+                           json={"cart": cart.get("result", {}).get("cart_id", ""), "addr": "addr:home", "card": "card:visa"})
+        body = r.json(); seen_by_agent.append(r.text)
+        check("http: checkout asks for approval", body.get("status") == "waiting" and "approv" in body.get("say", "").lower(),
+              body.get("say", ""))
+        async with httpx.AsyncClient(base_url=URL, timeout=60, headers={"Authorization": f"Bearer {UI}"}) as phone:
+            t = (await phone.get(f"/api/tickets/{body.get('ticket_id')}")).json()
+            await phone.post(f"/api/tickets/{body.get('ticket_id')}/decide", json={"approve": True, "args_hash": t["args_hash"]})
+        r = await api.get(f"/agent/tickets/{body.get('ticket_id')}")
+        seen_by_agent.append(r.text)
+        check("http: ticket done + say", r.json().get("state") == "done" and r.json().get("say", "").startswith("Done"),
+              r.json().get("say", ""))
+        r = await api.post("/agent/tools/vault_list", json={})
+        check("http: vault_list says labels only", r.status_code == 200, r.json().get("say", ""))
+        seen_by_agent.append(r.text)
+    async with httpx.AsyncClient(base_url=URL, timeout=30) as anon:
+        r = await anon.get("/agent/tools")
+        check("http: no token refused", r.status_code == 401, r.json().get("say", ""))
+
     leaked = [v for v in TEST_SECRETS if any(v in blob for blob in seen_by_agent)]
     check("agent never saw a vault value", not leaked, "leaked!" if leaked else "address + card number absent")
     failed = [n for n, ok, _ in results if not ok]
