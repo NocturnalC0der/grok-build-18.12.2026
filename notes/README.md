@@ -7,6 +7,7 @@ Our reasoning so far, from the morning of 18 Dec. The notes were written by Reed
 1. [01 · Instinct research](01-instinct-research.md): what Instinct does, how it stores credentials and payments, and when an agent truly needs the user's phone.
 2. [02 · Overall take](02-overall-take.md): the verdict, "tools, not screens", the scope for six hours, and a possible split.
 3. [03 · What changes compared with Instinct](03-what-changes-vs-instinct.md): how the translator works, what changes for the user, the shared-library angle, and who the customer is.
+4. [04 · Architecture design](04-architecture-design.md) (Roland): the Grok bridge, a cloud MCP server with ticket approval on the phone; what Grok supports, the requirements, and open questions, from Grok's official docs.
 
 ## Adam's starting thesis (from his brainstorming canvas)
 
