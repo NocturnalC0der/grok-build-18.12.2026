@@ -44,6 +44,25 @@ def issue_token(user_id: str, store: TokenStore | None = None) -> str:
     return (store or get_store()).issue(user_id)
 
 
+class DigestTokenResolver:
+    """A's TokenResolver. resolve(bearer_token) -> user_id or None.
+
+    The store keeps a SHA-256 digest. This class does not replace
+    FileTokenResolver. An empty token and an unknown token return None.
+    """
+
+    def __init__(self, store: TokenStore | None = None) -> None:
+        self._store = store or get_store()
+
+    def issue(self, user_id: str) -> str:
+        return self._store.issue(user_id)
+
+    def resolve(self, bearer_token: str) -> str | None:
+        if not bearer_token:
+            return None
+        return self._store.user_id_for(bearer_token)
+
+
 def _as_text(value: Any) -> str:
     if isinstance(value, bytes):
         return value.decode("latin-1")

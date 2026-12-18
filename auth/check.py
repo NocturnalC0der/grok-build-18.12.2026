@@ -17,7 +17,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from auth.resolve import TokenRejected, issue_token, resolve_token
+from auth.resolve import DigestTokenResolver, TokenRejected, issue_token, resolve_token
 from auth.store import TokenStore
 
 
@@ -51,7 +51,28 @@ def main() -> int:
         if token in "\n".join(lines) or unknown in "\n".join(lines):
             print("fail")
             return 1
-        if valid != "user-test" or missing != "missing" or rejected != "unknown":
+        resolver = DigestTokenResolver(store)
+        found = resolver.resolve(token)
+        empty = resolver.resolve("")
+        unknown_hit = resolver.resolve(unknown)
+        lines.extend(
+            [
+                f"resolve user_id={found}",
+                f"resolve empty {empty}",
+                f"resolve unknown {unknown_hit}",
+            ]
+        )
+        if token in "\n".join(lines) or unknown in "\n".join(lines):
+            print("fail")
+            return 1
+        if (
+            valid != "user-test"
+            or missing != "missing"
+            or rejected != "unknown"
+            or found != "user-test"
+            or empty is not None
+            or unknown_hit is not None
+        ):
             print("\n".join(lines))
             print("fail")
             return 1
