@@ -235,7 +235,7 @@ def test_phone_api_lists_and_decides(tmp_path):
         gate.call("demo", "echo_pay", {"amount_eur": 3, "card": "card:visa"})
     )
     users = UserStore(connect(tmp_path / "users.sqlite"))
-    users.ensure_demo()
+    users.ensure_demo("demo")
     tokens = TokenStore(tmp_path / "agents.sqlite")
     app = FastAPI()
     app.include_router(build_api_router(gate, vault, users, tokens, "phone-token"))

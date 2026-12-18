@@ -1,11 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth'
 
 export function SignIn() {
   const { login, signup } = useAuth()
   const [mode, setMode] = useState<'login' | 'signup'>('login')
-  const [email, setEmail] = useState('demo@toolbox.local')
-  const [password, setPassword] = useState('demo')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [canSignup, setCanSignup] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/auth/options')
+      .then((r) => (r.ok ? r.json() : { signup: false }))
+      .then((o: { signup?: boolean }) => setCanSignup(Boolean(o.signup)))
+      .catch(() => setCanSignup(false))
+  }, [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -55,17 +63,16 @@ export function SignIn() {
         <button className="primary" type="submit" disabled={busy}>
           {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create test account'}
         </button>
-        <button
-          className="ghost"
-          type="button"
-          onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-        >
-          {mode === 'login' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
-        </button>
+        {canSignup ? (
+          <button
+            className="ghost"
+            type="button"
+            onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+          >
+            {mode === 'login' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
+          </button>
+        ) : null}
       </form>
-      <p className="meta" style={{ marginTop: 18 }}>
-        Demo account: demo@toolbox.local / demo
-      </p>
     </div>
   )
 }

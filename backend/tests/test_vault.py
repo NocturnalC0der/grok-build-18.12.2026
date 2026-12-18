@@ -64,7 +64,7 @@ def test_signup_login_and_agents(tmp_path):
         assert bad.status_code == 401
         created = client.post(
             "/api/auth/signup",
-            json={"email": "bilal@test.local", "password": "test"},
+            json={"email": "bilal@test.local", "password": "test-password-1"},
         )
         assert created.status_code == 200
         assert created.json()["email"] == "bilal@test.local"

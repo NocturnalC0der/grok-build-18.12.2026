@@ -4,6 +4,7 @@
 #   deploy/gateway.sh status   container state, health, last log lines
 #   deploy/gateway.sh logs     follow the container log
 #   deploy/gateway.sh tab-token  print the ÖBB Chrome extension token (for its popup)
+#   deploy/gateway.sh demo-password  print the web-app password for demo@toolbox.local
 #   deploy/gateway.sh down     stop + remove container and data volume, remove the Traefik route (teardown)
 #
 # Traefik on gateway reads Pangolin's HTTP provider + one file provider (dynamic_config.yml), not Docker labels.
@@ -23,7 +24,7 @@ CTL="${TMPDIR:-/tmp}/toolbox-ssh-%r@%h:%p"
 SSH_OPTS=(-o ControlMaster=auto -o ControlPath="$CTL" -o ControlPersist=10m -o ConnectTimeout=8 -o ServerAliveInterval=30)
 ssh() { command ssh "${SSH_OPTS[@]}" "$@"; }
 export RSYNC_RSH="ssh ${SSH_OPTS[*]}"
-case "$CMD" in up|status|logs|down|tab-token)
+case "$CMD" in up|status|logs|down|tab-token|demo-password)
   echo "== 0 ssh $HOST"
   if ! ssh "$HOST" 'echo "   connected to $(hostname) as $(whoami)"; docker info >/dev/null 2>&1 || { echo "   docker not usable"; exit 3; }'; then
     echo "Cannot use $HOST over SSH. Is WireGuard on (gateway only accepts SSH from 10.66.0.x)? Try: ssh $HOST"
@@ -69,6 +70,14 @@ up)
       echo \"   agent token (MCP, user demo): \$A\"
       echo \"   phone/API token:              \$U\"
     else echo '   deploy/.env exists, kept'; fi
+    if ! grep -q '^TOOLBOX_MASTER_KEY=' deploy/.env; then
+      echo TOOLBOX_MASTER_KEY=\$(openssl rand -base64 32 | tr '+/' '-_') >> deploy/.env
+      echo '   added TOOLBOX_MASTER_KEY (vault encryption key, never printed)'
+    fi
+    if ! grep -q '^TOOLBOX_DEMO_PASSWORD=' deploy/.env; then
+      echo TOOLBOX_DEMO_PASSWORD=\$(openssl rand -base64 12 | tr -d '+/=') >> deploy/.env
+      echo '   added TOOLBOX_DEMO_PASSWORD for demo@toolbox.local (show it with: deploy/gateway.sh demo-password)'
+    fi
     if ! grep -q '^TAB_TOKEN=' deploy/.env; then
       echo TAB_TOKEN=\$(openssl rand -hex 24) >> deploy/.env
       echo '   added TAB_TOKEN for the ÖBB Chrome extension (show it with: deploy/gateway.sh tab-token)'
@@ -132,6 +141,11 @@ status)
   compose ps
   curl -fsS --max-time 5 "https://$DOMAIN/health" && echo || echo "health: not reachable"
   compose logs --tail 20
+  ;;
+
+demo-password)
+  # Prints the web-app password for demo@toolbox.local in YOUR terminal.
+  ssh "$HOST" "grep '^TOOLBOX_DEMO_PASSWORD=' $REMOTE_DIR/deploy/.env | cut -d= -f2"
   ;;
 
 tab-token)

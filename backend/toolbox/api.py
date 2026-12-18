@@ -1,6 +1,8 @@
 """OWNER: B (branch b-vault-ui). Phone API: auth, vault, tickets, agents, log."""
 from __future__ import annotations
 
+import hmac
+import time
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -91,15 +93,31 @@ def build_api_router(
         # 2) Legacy phone bearer (smoke / deploy)
         header = request.headers.get("authorization", "")
         scheme, _, token = header.partition(" ")
-        if scheme.lower() == "bearer" and ui_token and token == ui_token:
+        if scheme.lower() == "bearer" and ui_token and hmac.compare_digest(token, ui_token):
             return "demo"
         if ui_token:
             raise HTTPException(status_code=401, detail="unauthorized")
         # 3) Open local mode (no TOOLBOX_UI_TOKEN)
         return "demo"
 
+    failures: dict[str, list[float]] = {}
+
+    def throttle(request: Request) -> str:
+        ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+        recent = [t for t in failures.get(ip, []) if t > time.time() - 600]
+        failures[ip] = recent
+        if len(recent) >= 10:
+            raise HTTPException(status_code=429, detail="too many attempts, try again in 10 minutes")
+        return ip
+
+    @router.get("/api/auth/options")
+    def auth_options() -> dict[str, bool]:
+        return {"signup": config.SIGNUP}
+
     @router.post("/api/auth/signup")
     def signup(body: AuthBody, response: Response) -> dict[str, str]:
+        if not config.SIGNUP:
+            raise HTTPException(status_code=403, detail="sign-up is closed on this server")
         try:
             user = users.signup(body.email, body.password)
         except ValueError as exc:
@@ -110,16 +128,19 @@ def build_api_router(
             token,
             httponly=True,
             samesite="lax",
+            secure=config.SECURE_COOKIE,
             max_age=60 * 60 * 24 * 14,
             path="/",
         )
         return {"user_id": user.id, "email": user.email}
 
     @router.post("/api/auth/login")
-    def login(body: AuthBody, response: Response) -> dict[str, str]:
+    def login(body: AuthBody, request: Request, response: Response) -> dict[str, str]:
+        ip = throttle(request)
         try:
             user = users.login(body.email, body.password)
         except ValueError as exc:
+            failures.setdefault(ip, []).append(time.time())
             raise HTTPException(status_code=401, detail=str(exc)) from exc
         token = users.create_session(user.id)
         response.set_cookie(
@@ -127,6 +148,7 @@ def build_api_router(
             token,
             httponly=True,
             samesite="lax",
+            secure=config.SECURE_COOKIE,
             max_age=60 * 60 * 24 * 14,
             path="/",
         )
@@ -145,7 +167,7 @@ def build_api_router(
             return {"user_id": user.id, "email": user.email}
         header = request.headers.get("authorization", "")
         scheme, _, token = header.partition(" ")
-        if scheme.lower() == "bearer" and ui_token and token == ui_token:
+        if scheme.lower() == "bearer" and ui_token and hmac.compare_digest(token, ui_token):
             return {"user_id": "demo", "email": "demo@toolbox.local"}
         raise HTTPException(status_code=401, detail="unauthorized")
 

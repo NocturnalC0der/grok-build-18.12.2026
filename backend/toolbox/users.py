@@ -61,9 +61,16 @@ class UserStore:
             """
         )
 
-    def ensure_demo(self, email: str = "demo@toolbox.local", password: str = "demo") -> User:
+    def ensure_demo(self, password: str, email: str = "demo@toolbox.local") -> User | None:
+        """Demo login for user id "demo". The password comes from TOOLBOX_DEMO_PASSWORD (reset on every start);
+        without one the demo account gets no usable web login (public deploy must set it)."""
         existing = self._db.fetchone("SELECT id, email FROM users WHERE email = ?", (email,))
+        if not password:
+            if existing:
+                self._db.execute("UPDATE users SET password_hash = ? WHERE email = ?", ("disabled$", email))
+            return None
         if existing:
+            self._db.execute("UPDATE users SET password_hash = ? WHERE email = ?", (_hash_password(password), email))
             return User(id=existing["id"], email=existing["email"])
         # Keep user id "demo" so A's UI_TOKEN and smoke tests keep working.
         return self.signup(email, password, user_id="demo")
@@ -72,7 +79,7 @@ class UserStore:
         email = email.strip().lower()
         if not email or "@" not in email:
             raise ValueError("valid email required")
-        if len(password) < 4:
+        if len(password) < (4 if user_id == "demo" else 10):
             raise ValueError("password too short")
         if self._db.fetchone("SELECT 1 FROM users WHERE email = ?", (email,)):
             raise ValueError("email already registered")

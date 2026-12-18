@@ -32,8 +32,9 @@ def _mount_web(app: FastAPI) -> None:
     @app.get("/{full_path:path}")
     def web_spa(full_path: str) -> FileResponse:
         # Do not shadow MCP or API (those routes are registered first).
-        candidate = dist / full_path
-        if full_path and candidate.is_file():
+        root = dist.resolve()
+        candidate = (dist / full_path).resolve()
+        if full_path and candidate.is_relative_to(root) and candidate.is_file():   # no ../ escapes
             return FileResponse(candidate)
         return FileResponse(dist / "index.html")
 
@@ -56,7 +57,7 @@ def create_app() -> FastAPI:
     vault = EncryptedVault(db)
     vault.seed_demo_if_empty("demo")
     users = UserStore(db)
-    users.ensure_demo()
+    users.ensure_demo(config.DEMO_PASSWORD)   # no password set -> no web login for demo
     agent_tokens = TokenStore(config.AGENT_TOKEN_DB)
     registry = Registry(config.TOOLSETS_DIR)
     registry.load()
@@ -98,8 +99,13 @@ def create_app() -> FastAPI:
             request.scope["raw_path"] = b"/mcp/"
         return await call_next(request)
 
+    from .tab_bridge import router as tab_router          # ÖBB Chrome extension (branch C)
+    app.include_router(tab_router)
+    from .agent_api import build_agent_router              # plain HTTP API with spoken 'say' lines (Mazed)
+    app.include_router(build_agent_router(gate, registry, vault, resolver))
+
     app.mount("/mcp", mcp.app)
-    _mount_web(app)
+    _mount_web(app)                                        # last: SPA catch-all
     return app
 
 

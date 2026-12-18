@@ -29,6 +29,8 @@ def load_master_key() -> bytes:
             raise ValueError("TOOLBOX_MASTER_KEY must decode to 32 bytes")
         return key
     # Local/demo only — never use this on a real deploy without setting TOOLBOX_MASTER_KEY.
+    if os.environ.get("TOOLBOX_UI_TOKEN"):
+        raise RuntimeError("TOOLBOX_MASTER_KEY is required on a public deploy")
     return hashlib_sha256_bytes(b"toolbox-demo-master-key-v1")
 
 
