@@ -28,7 +28,14 @@ def create_app() -> FastAPI:
     registry.load()
     runner = ToolRunner(vault, browser=config.BROWSER)
     gate = RulesGate(registry, runner, vault, config.DB_PATH, config.TICKET_TTL_S)
-    resolver = FileTokenResolver(config.TOKENS_FILE, os.environ.get("TOOLBOX_TOKENS", ""))
+    from auth.resolve import DigestTokenResolver
+    from auth.store import TokenStore
+    from .auth import ChainResolver
+
+    resolver = ChainResolver(
+        DigestTokenResolver(TokenStore(config.AGENT_TOKEN_DB)),                    # per-user tokens (D)
+        FileTokenResolver(config.TOKENS_FILE, os.environ.get("TOOLBOX_TOKENS", "")),  # env token from deploy/.env
+    )
     mcp = build_mcp(gate, registry, vault, resolver)
 
     @asynccontextmanager

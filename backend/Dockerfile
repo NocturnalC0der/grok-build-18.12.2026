@@ -46,6 +46,7 @@ RUN if ! grep -q '^\[build-system\]' pyproject.toml; then \
  && chown toolbox:toolbox /data
 
 COPY backend/toolbox ./toolbox
+COPY backend/auth ./auth
 COPY backend/toolsets ./toolsets
 
 # Same version string as the deps layer, so pip must be told to replace it.

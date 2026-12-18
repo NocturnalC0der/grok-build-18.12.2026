@@ -54,3 +54,17 @@ def _parse_env_tokens(env_tokens: str) -> dict[str, str]:
         if sep and token and user_id:
             found[token] = user_id
     return found
+
+
+class ChainResolver:
+    """Try several TokenResolvers in order (D's digest store first, then the env/file tokens)."""
+
+    def __init__(self, *resolvers):
+        self._resolvers = resolvers
+
+    def resolve(self, bearer_token: str) -> str | None:
+        for r in self._resolvers:
+            user = r.resolve(bearer_token)
+            if user:
+                return user
+        return None

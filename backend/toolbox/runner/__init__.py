@@ -9,6 +9,7 @@ Required API:
 from __future__ import annotations
 
 import asyncio
+import inspect
 import time
 import os
 import hashlib
@@ -178,6 +179,8 @@ class ToolRunner:
             raise RuntimeError(f"{tool.name} failed: cannot import {tool.script}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[mod_name] = module
+        if folder not in sys.path:                  # toolset-local helper packages (e.g. toolsets/shop/shop/)
+            sys.path.append(folder)
         try:
             spec.loader.exec_module(module)
         except Exception as exc:
@@ -197,7 +200,11 @@ class ToolRunner:
         module = self._load(toolset, tool)
         ctx = self.context(toolset, tool, user_id, ticket_id)
         try:
-            raw = await asyncio.wait_for(module.run(args, ctx), timeout=TOOL_TIMEOUT_S)
+            if inspect.iscoroutinefunction(module.run):
+                job = module.run(args, ctx)
+            else:                                   # plain `def run(args, ctx)` scripts run in a worker thread
+                job = asyncio.to_thread(module.run, args, ctx)
+            raw = await asyncio.wait_for(job, timeout=TOOL_TIMEOUT_S)
         except asyncio.TimeoutError as exc:
             raise RuntimeError(f"{tool.name} failed: timed out after {TOOL_TIMEOUT_S:g} s") from exc
         except PermissionError:

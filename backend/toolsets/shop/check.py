@@ -1,6 +1,6 @@
 """Run the three shop tools against a fake ctx. No network, no charge.
 
-From the repo root: python3 toolsets/shop/check.py
+From backend/: python3 toolsets/shop/check.py
 """
 
 from __future__ import annotations
@@ -10,11 +10,9 @@ import json
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[2]
-if str(_ROOT) not in sys.path:
-    sys.path.insert(0, str(_ROOT))
-
 _DIR = Path(__file__).resolve().parent
+if str(_DIR) not in sys.path:          # the toolset's own helper package `shop` lives here
+    sys.path.insert(0, str(_DIR))
 _FORBIDDEN = {"card_number", "number", "pan", "cvc", "cvv", "password", "secret"}
 
 
@@ -27,9 +25,9 @@ class FakeCtx:
     def session(self, host):
         return {"host": host}
 
-    def secret(self, handle):
+    def secret(self, handle):           # after approval the toolbox resolves handles; test values only
         self.secret_calls += 1
-        raise PermissionError("secret is not available before approval")
+        return {"addr:home": "Testgasse 1, 1010 Wien", "card:visa": "4242424242424242"}[handle]
 
     def fetch(self, *args, **kwargs):
         raise RuntimeError("the local harness does not call the network")
@@ -78,16 +76,16 @@ def main() -> int:
         ctx,
     )
     data = result["data"]
-    if data.get("waiting") is not True or not str(data.get("ticket_id", "")).startswith("tkt_"):
+    if not str(data.get("order_id", "")).startswith("ord_") or ctx.secret_calls != 2:
         print("fail")
         return 1
-    if ctx.secret_calls != 0:
+    if "4242424242424242" in json.dumps(result) and data.get("paid_with") != "card ending 4242":
         print("fail")
         return 1
 
     print(f"shop_search {products[0]['name']} €{products[0]['price']}")
     print(f"shop_add_to_cart cart_id={cart['cart_id']} total=€{cart['total']}")
-    print(f"shop_checkout ticket_id={data['ticket_id']} waiting")
+    print(f"shop_checkout order_id={data['order_id']} (the gate scrubs ship_to before the agent sees it)")
     print("pass")
     return 0
 

@@ -24,4 +24,4 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
-include = ["toolbox*"]
+include = ["toolbox*", "auth*"]

@@ -16,3 +16,4 @@ BROWSER = os.environ.get("TOOLBOX_BROWSER", "1") == "1"
 TICKET_TTL_S = int(os.environ.get("TOOLBOX_TICKET_TTL_S", "600"))
 WEB_DIST = Path(os.environ.get("TOOLBOX_WEB_DIST", BASE.parent / "web" / "dist"))
 DOCS = os.environ.get("TOOLBOX_DOCS", "1") == "1"       # /docs + /openapi.json: on locally, off on the public server
+AGENT_TOKEN_DB = Path(os.environ.get("AUTH_TOKEN_DB", DATA_DIR / "agent_tokens.sqlite"))   # D's digest store

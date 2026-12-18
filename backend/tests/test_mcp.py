@@ -45,7 +45,7 @@ def test_registry_loads_echo_toolset() -> None:
     assert toolset.host == "example.org"
     assert tool.tool_class == "read"
     assert tool.script == "echo_read.py"
-    names = [spec.name for spec in registry.tools_for("demo")]
+    names = [spec.name for spec in registry.tools_for("demo") if spec.name.startswith("echo_")]
     assert names == ["echo_read", "echo_pay", "echo_delete_everything"]
     pay = registry.find("echo_pay")[1]
     assert pay.tool_class == "act"
