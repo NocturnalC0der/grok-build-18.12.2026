@@ -44,6 +44,15 @@ def create_app() -> FastAPI:
         return {"ok": True, "tools": len(registry.tools_for("demo"))}
 
     app.include_router(build_api_router(gate, vault, config.UI_TOKEN))
+
+    @app.middleware("http")
+    async def mcp_no_slash(request, call_next):
+        # MCP clients do not follow the 307 that Starlette sends for /mcp -> /mcp/
+        if request.scope["path"] == "/mcp":
+            request.scope["path"] = "/mcp/"
+            request.scope["raw_path"] = b"/mcp/"
+        return await call_next(request)
+
     app.mount("/mcp", mcp.app)
     if config.WEB_DIST.exists():
         app.mount("/", StaticFiles(directory=config.WEB_DIST, html=True), name="web")

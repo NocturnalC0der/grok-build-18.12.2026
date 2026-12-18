@@ -125,7 +125,7 @@ class ToolRunner:
 
         self._playwright = await async_playwright().start()
         try:
-            self._browser = await self._playwright.chromium.launch(headless=True)
+            self._browser = await self._playwright.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         except Exception:
             await self._playwright.stop()
             self._playwright = None
